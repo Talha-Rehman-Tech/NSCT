@@ -2,18 +2,18 @@
 
 import React, { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import confetti from "canvas-confetti";
 import {
-  Clock,
-  AlertTriangle,
-  ArrowRight,
+  Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Zap,
-  CheckCircle2,
+  Clock,
+  X,
+  AlertCircle,
 } from "lucide-react";
 import { SAMPLE_NSCT_QUESTIONS } from "@/data/sampleQuestions";
+import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
 import { Question } from "@/types/nsct";
 import { evaluateTest } from "@/services/nsctApi";
 import { usePulse } from "@/context/PulseContext";
@@ -23,7 +23,8 @@ function QuizArenaContent() {
   const searchParams = useSearchParams();
   const { saveTestResult } = usePulse();
 
-  const subjectParam = searchParams.get("subject") || "all";
+  const subjectParam = searchParams.get("subject") || "prog-fund";
+  const difficultyParam = searchParams.get("difficulty") || "Mixed";
   const countParam = parseInt(searchParams.get("count") || "20", 10);
 
   // Filter or sample questions
@@ -36,12 +37,21 @@ function QuizArenaContent() {
     return pool.slice(0, Math.min(countParam, pool.length));
   });
 
+  const subjectMeta =
+    OFFICIAL_NSCT_SYLLABUS.find((s) => s.id === subjectParam) || {
+      id: "all",
+      name: "All Weighted Subjects",
+      code: "ALL",
+      weightage: 100,
+    };
+
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number | null>>({});
   const [questionElapsedSec, setQuestionElapsedSec] = useState<number>(0);
   const [timeSpentMap, setTimeSpentMap] = useState<Record<string, number>>({});
   const [totalElapsedSec, setTotalElapsedSec] = useState<number>(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
 
   const currentQ = questions[currentIndex] || SAMPLE_NSCT_QUESTIONS[0];
   const targetSec = currentQ.targetSec || 60;
@@ -62,7 +72,7 @@ function QuizArenaContent() {
   // Keyboard navigation & answer selection
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isSubmitting) return;
+      if (isSubmitting || showSubmitModal) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
 
       const key = e.key.toUpperCase();
@@ -76,35 +86,62 @@ function QuizArenaContent() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [currentIndex, isSubmitting, questionElapsedSec, currentQ]);
+  }, [currentIndex, isSubmitting, showSubmitModal, currentQ]);
 
   const handleSelectAnswer = (optionIdx: number) => {
-    // Record answer and elapsed time
     setSelectedAnswers((prev) => ({ ...prev, [currentQ.id]: optionIdx }));
-    setTimeSpentMap((prev) => ({ ...prev, [currentQ.id]: (prev[currentQ.id] || 0) + questionElapsedSec }));
+    setTimeSpentMap((prev) => ({
+      ...prev,
+      [currentQ.id]: (prev[currentQ.id] || 0) + questionElapsedSec,
+    }));
+  };
+
+  const handleClearAnswer = () => {
+    setSelectedAnswers((prev) => {
+      const copy = { ...prev };
+      delete copy[currentQ.id];
+      return copy;
+    });
   };
 
   const handleNext = () => {
-    // Save current time before moving
-    setTimeSpentMap((prev) => ({ ...prev, [currentQ.id]: (prev[currentQ.id] || 0) + questionElapsedSec }));
+    setTimeSpentMap((prev) => ({
+      ...prev,
+      [currentQ.id]: (prev[currentQ.id] || 0) + questionElapsedSec,
+    }));
     if (currentIndex < questions.length - 1) {
       setCurrentIndex((prev) => prev + 1);
       setQuestionElapsedSec(0);
     } else {
-      finishQuiz();
+      setShowSubmitModal(true);
     }
   };
 
   const handlePrev = () => {
-    setTimeSpentMap((prev) => ({ ...prev, [currentQ.id]: (prev[currentQ.id] || 0) + questionElapsedSec }));
+    setTimeSpentMap((prev) => ({
+      ...prev,
+      [currentQ.id]: (prev[currentQ.id] || 0) + questionElapsedSec,
+    }));
     if (currentIndex > 0) {
       setCurrentIndex((prev) => prev - 1);
       setQuestionElapsedSec(0);
     }
   };
 
+  const handleJumpToQuestion = (idx: number) => {
+    setTimeSpentMap((prev) => ({
+      ...prev,
+      [currentQ.id]: (prev[currentQ.id] || 0) + questionElapsedSec,
+    }));
+    setCurrentIndex(idx);
+    setQuestionElapsedSec(0);
+    setShowSubmitModal(false);
+  };
+
   const finishQuiz = async () => {
     setIsSubmitting(true);
+    setShowSubmitModal(false);
+
     const finalTimes = {
       ...timeSpentMap,
       [currentQ.id]: (timeSpentMap[currentQ.id] || 0) + questionElapsedSec,
@@ -114,7 +151,7 @@ function QuizArenaContent() {
       {
         mode: subjectParam === "all" ? "full_weighted" : "subject_specific",
         subjectId: subjectParam,
-        difficulty: "Mixed",
+        difficulty: difficultyParam as any,
         questionCount: questions.length as any,
       },
       questions,
@@ -126,7 +163,7 @@ function QuizArenaContent() {
 
     try {
       confetti({
-        particleCount: 70,
+        particleCount: 75,
         spread: 60,
         origin: { y: 0.6 },
         colors: ["#C6F432", "#0D0F0C", "#F59E0B"],
@@ -135,85 +172,82 @@ function QuizArenaContent() {
 
     setTimeout(() => {
       router.push("/review");
-    }, 600);
+    }, 500);
   };
 
-  const answeredCount = Object.keys(selectedAnswers).filter((k) => selectedAnswers[k] !== null).length;
-  const progressRatio = Math.min(questionElapsedSec / targetSec, 1.5);
+  const answeredIndices = questions
+    .map((q, idx) => (selectedAnswers[q.id] !== undefined && selectedAnswers[q.id] !== null ? idx : null))
+    .filter((idx): idx is number => idx !== null);
+
+  const unansweredIndices = questions
+    .map((q, idx) => (selectedAnswers[q.id] === undefined || selectedAnswers[q.id] === null ? idx : null))
+    .filter((idx): idx is number => idx !== null);
+
+  const answeredCount = answeredIndices.length;
+  const unansweredCount = unansweredIndices.length;
+  const hasSelectedCurrent =
+    selectedAnswers[currentQ.id] !== undefined && selectedAnswers[currentQ.id] !== null;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
-      {/* Top Header Bar */}
-      <div className="flex items-center justify-between pb-4 border-b border-subtle">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-elevated text-lime flex items-center justify-center font-bold text-xs">
-            {currentQ.subjectId === "databases" ? "DB" : currentQ.subjectId === "prog-fund" ? "PF" : "NS"}
-          </div>
-          <div>
-            <h2 className="text-sm font-bold text-primary">{currentQ.subjectName}</h2>
-            <div className="text-[11px] font-mono text-muted">{currentQ.topicName}</div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface border border-subtle text-xs font-mono">
-            <Clock className="w-3.5 h-3.5 text-muted" />
-            <span>Total: {Math.floor(totalElapsedSec / 60)}:{(totalElapsedSec % 60).toString().padStart(2, "0")}</span>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
+      
+      {/* Top Header Bar matching Video frame_010 */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between pb-3 border-b border-subtle">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-elevated text-lime font-mono font-bold text-xs flex items-center justify-center border border-subtle shadow-sm">
+              {subjectMeta.code || "NS"}
+            </div>
+            <div>
+              <h1 className="text-sm sm:text-base font-bold text-primary leading-tight">
+                {subjectMeta.name}
+              </h1>
+              <div className="text-[11px] text-muted">
+                Subject practice • {difficultyParam}
+              </div>
+            </div>
           </div>
 
           <button
-            onClick={finishQuiz}
-            className="px-4 py-1.5 rounded-full bg-elevated text-elevated font-semibold text-xs hover:opacity-90 transition-opacity"
+            onClick={() => setShowSubmitModal(true)}
+            className="px-5 py-2 rounded-full border border-subtle bg-surface text-primary font-bold text-xs hover:border-primary hover:bg-canvas transition-all shadow-sm"
           >
-            Submit Exam
+            Submit
           </button>
+        </div>
+
+        {/* Thin progress line under top bar */}
+        <div className="w-full bg-canvas h-1 rounded-full overflow-hidden border border-subtle/40">
+          <div
+            className="bg-lime h-full rounded-full transition-all duration-300"
+            style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
+          />
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Main Single-Question Arena Card */}
-        <div className="lg:col-span-8 space-y-4">
-          <div className="bg-surface rounded-3xl border border-subtle shadow-editorial p-6 sm:p-10 relative overflow-hidden space-y-6">
-            {/* 60-Second Cognitive Pace Bar at Top */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-muted">Item Pace Clock</span>
-                {isPaceExceeded ? (
-                  <span className="flex items-center gap-1 text-[11px] font-bold text-alert-amber animate-pulse">
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                    Pace Alert: &gt;60s (+{questionElapsedSec - targetSec}s)
-                  </span>
-                ) : (
-                  <span className="text-muted">
-                    {questionElapsedSec}s / {targetSec}s Target
-                  </span>
-                )}
-              </div>
-              <div className="w-full bg-canvas h-2 rounded-full overflow-hidden border border-subtle">
-                <div
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    isPaceExceeded ? "bg-alert-amber animate-pace-warning" : "bg-lime"
-                  }`}
-                  style={{ width: `${Math.min((questionElapsedSec / targetSec) * 100, 100)}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Question Counter & Difficulty */}
-            <div className="flex items-center justify-between pt-2">
+        
+        {/* Main Single-Question Arena Card (Left Column) */}
+        <div className="lg:col-span-8 space-y-5">
+          <div className="bg-surface rounded-3xl border border-subtle shadow-editorial p-6 sm:p-9 relative overflow-hidden space-y-6">
+            
+            {/* Question Counter & Topic Tag matching Video */}
+            <div className="flex items-center justify-between">
               <div className="text-2xl sm:text-3xl font-black font-mono text-primary">
                 {(currentIndex + 1).toString().padStart(2, "0")}
-                <span className="text-sm font-sans font-bold text-muted"> / {questions.length}</span>
+                <span className="text-sm font-sans font-bold text-muted">
+                  /{questions.length}
+                </span>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-canvas border border-subtle text-muted">
-                {currentQ.difficulty}
+              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-canvas border border-subtle text-muted">
+                {currentQ.topicName || currentQ.subjectName}
               </span>
             </div>
 
             {/* Question Statement */}
-            <h3 className="text-base sm:text-lg font-bold text-primary leading-relaxed">
+            <h2 className="text-base sm:text-lg font-semibold text-primary leading-relaxed">
               {currentQ.question}
-            </h3>
+            </h2>
 
             {/* Code Snippet if present */}
             {currentQ.codeSnippet && (
@@ -222,8 +256,8 @@ function QuizArenaContent() {
               </pre>
             )}
 
-            {/* Clean A-D Option Rows */}
-            <div className="space-y-3 pt-2">
+            {/* A–D Option Cards matching Video */}
+            <div className="space-y-2.5 pt-1">
               {currentQ.options.map((opt, idx) => {
                 const letter = String.fromCharCode(65 + idx);
                 const isSelected = selectedAnswers[currentQ.id] === idx;
@@ -232,16 +266,18 @@ function QuizArenaContent() {
                   <button
                     key={idx}
                     onClick={() => handleSelectAnswer(idx)}
-                    className={`w-full text-left p-4 rounded-2xl border transition-all flex items-center justify-between text-xs sm:text-sm font-medium ${
+                    className={`w-full text-left p-4 rounded-2xl border transition-all duration-150 flex items-center justify-between text-xs sm:text-sm font-medium ${
                       isSelected
-                        ? "bg-elevated text-elevated border-elevated shadow-md ring-2 ring-lime"
-                        : "bg-canvas border-subtle hover:border-primary text-primary"
+                        ? "bg-[#e9fbc7] text-[#0d0f0c] border-[#a3e635] shadow-sm font-semibold dark:bg-lime/25 dark:text-elevated dark:border-lime"
+                        : "bg-surface border-subtle hover:border-primary/60 hover:bg-canvas/40 text-primary"
                     }`}
                   >
                     <div className="flex items-center gap-3.5">
                       <span
-                        className={`w-7 h-7 rounded-xl font-mono font-bold text-xs flex items-center justify-center shrink-0 ${
-                          isSelected ? "bg-lime text-elevated" : "bg-surface border border-subtle text-primary"
+                        className={`w-6 h-6 rounded-lg font-mono font-bold text-xs flex items-center justify-center shrink-0 transition-colors ${
+                          isSelected
+                            ? "bg-elevated text-lime dark:bg-lime dark:text-elevated"
+                            : "bg-canvas border border-subtle text-primary"
                         }`}
                       >
                         {letter}
@@ -249,104 +285,222 @@ function QuizArenaContent() {
                       <span>{opt}</span>
                     </div>
 
-                    {isSelected && <CheckCircle2 className="w-4 h-4 text-lime shrink-0" />}
+                    {/* Checkmark icon pill on the right when selected */}
+                    {isSelected && (
+                      <span className="w-5 h-5 rounded-full bg-elevated text-lime flex items-center justify-center shrink-0 dark:bg-lime dark:text-elevated">
+                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
 
-            {/* Nav controls & Keyboard Hint */}
-            <div className="flex items-center justify-between pt-6 border-t border-subtle">
-              <button
-                onClick={handlePrev}
-                disabled={currentIndex === 0}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-subtle text-xs font-semibold text-primary disabled:opacity-30 disabled:cursor-not-allowed hover:bg-canvas"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                <span>Previous</span>
-              </button>
+            {/* Bottom Question Meta & Clear Answer Action matching Video */}
+            <div className="flex items-center justify-between pt-3 border-t border-subtle text-xs">
+              <div className="flex items-center gap-2">
+                {hasSelectedCurrent ? (
+                  <>
+                    <span className="w-2 h-2 rounded-full bg-lime animate-pulse"></span>
+                    <span className="text-muted font-medium">Saved</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="w-2 h-2 rounded-full bg-subtle"></span>
+                    <span className="text-muted">Not answered yet</span>
+                  </>
+                )}
+              </div>
 
-              <span className="hidden sm:inline text-[11px] font-mono text-muted">
-                Keys: A–D to answer, ← → to move
-              </span>
-
-              <button
-                onClick={handleNext}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-elevated text-elevated text-xs font-semibold hover:opacity-90 transition-opacity"
-              >
-                <span>{currentIndex === questions.length - 1 ? "Review & Finish" : "Next"}</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
+              {hasSelectedCurrent && (
+                <button
+                  onClick={handleClearAnswer}
+                  className="text-muted hover:text-primary transition-colors text-xs underline underline-offset-4"
+                >
+                  Clear answer
+                </button>
+              )}
             </div>
+
+          </div>
+
+          {/* Navigation Controls below Question Card matching Video */}
+          <div className="flex items-center justify-between pt-2">
+            <button
+              onClick={handlePrev}
+              disabled={currentIndex === 0}
+              className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full border border-subtle bg-surface text-primary text-xs sm:text-sm font-bold disabled:opacity-30 disabled:cursor-not-allowed hover:bg-canvas transition-all shadow-sm"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Previous</span>
+            </button>
+
+            <span className="hidden sm:inline text-[11px] font-mono text-muted">
+              Keys: [A] - [D] to answer, [←] [→] to move
+            </span>
+
+            <button
+              onClick={handleNext}
+              className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-elevated text-elevated text-xs sm:text-sm font-bold hover:opacity-90 transition-all shadow-md"
+            >
+              <span>{currentIndex === questions.length - 1 ? "Submit →" : "Next →"}</span>
+            </button>
           </div>
         </div>
 
-        {/* Right Numbered Question Palette */}
+        {/* Right Sidebar: Numbered Question Palette matching Video frame_015 */}
         <div className="lg:col-span-4 lg:sticky lg:top-24">
           <div className="bg-surface rounded-3xl p-6 border border-subtle shadow-editorial space-y-6">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-muted">
-                Question Palette
-              </h4>
-              <span className="font-mono text-xs font-bold text-primary">
-                {answeredCount} / {questions.length} answered
+              <h3 className="text-sm font-bold text-primary">
+                Questions
+              </h3>
+              <span className="font-mono text-xs text-muted">
+                {answeredCount}/{questions.length} answered
               </span>
             </div>
 
-            {/* Grid of question buttons */}
+            {/* 4x5 Grid of 20 Question Buttons matching Video */}
             <div className="grid grid-cols-5 gap-2">
               {questions.map((q, idx) => {
                 const isCurrent = idx === currentIndex;
-                const isAnswered = selectedAnswers[q.id] !== undefined && selectedAnswers[q.id] !== null;
+                const isAnswered =
+                  selectedAnswers[q.id] !== undefined && selectedAnswers[q.id] !== null;
 
-                let btnStyle = "border border-subtle bg-canvas text-primary hover:border-primary";
+                let btnStyle =
+                  "h-10 rounded-xl font-mono text-xs font-bold transition-all flex items-center justify-center border ";
+
                 if (isCurrent) {
-                  btnStyle = "bg-elevated text-elevated border-elevated font-black shadow-md ring-2 ring-lime";
+                  btnStyle +=
+                    "bg-elevated text-elevated border-elevated shadow-md ring-2 ring-lime";
                 } else if (isAnswered) {
-                  btnStyle = "bg-lime text-elevated font-black border-lime";
+                  btnStyle +=
+                    "bg-lime text-elevated border-lime font-black shadow-sm";
+                } else {
+                  btnStyle +=
+                    "bg-surface border-subtle text-primary hover:border-primary hover:bg-canvas/50";
                 }
 
                 return (
                   <button
                     key={q.id}
-                    onClick={() => {
-                      setTimeSpentMap((prev) => ({ ...prev, [currentQ.id]: (prev[currentQ.id] || 0) + questionElapsedSec }));
-                      setCurrentIndex(idx);
-                      setQuestionElapsedSec(0);
-                    }}
-                    className={`h-10 rounded-xl font-mono text-xs font-bold transition-all flex items-center justify-center ${btnStyle}`}
+                    onClick={() => handleJumpToQuestion(idx)}
+                    className={btnStyle}
                   >
-                    {(idx + 1).toString().padStart(2, "0")}
+                    {idx + 1}
                   </button>
                 );
               })}
             </div>
 
-            {/* Legend */}
-            <div className="pt-4 border-t border-subtle space-y-2 text-xs font-medium text-muted">
+            {/* Legend at bottom matching Video */}
+            <div className="pt-4 border-t border-subtle space-y-2 text-xs">
               <div className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded bg-lime inline-block" />
-                <span>Answered</span>
+                <span className="w-3.5 h-3.5 rounded-md bg-lime"></span>
+                <span className="text-muted text-[11px]">Answered</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded bg-elevated inline-block" />
-                <span>Current Question</span>
+                <span className="w-3.5 h-3.5 rounded-md bg-surface border border-subtle"></span>
+                <span className="text-muted text-[11px]">Not yet</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded bg-canvas border border-subtle inline-block" />
-                <span>Not answered yet</span>
+                <span className="w-3.5 h-3.5 rounded-md bg-elevated"></span>
+                <span className="text-muted text-[11px]">Current</span>
               </div>
             </div>
           </div>
         </div>
+
       </div>
+
+      {/* SUBMIT MODAL POPUP matching Video frame_020 */}
+      {showSubmitModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+          <div className="w-full max-w-md bg-surface rounded-3xl p-6 sm:p-8 border border-subtle shadow-2xl space-y-6 animate-scaleUp">
+            
+            <div className="space-y-1">
+              <h2 className="text-xl sm:text-2xl font-black text-primary">
+                Submit your answers?
+              </h2>
+            </div>
+
+            {/* 2 Summary Metric Cards (Answered vs Unanswered) */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="p-4 rounded-2xl bg-canvas border border-subtle space-y-1 text-center">
+                <div className="text-3xl font-black font-mono text-primary">
+                  {answeredCount}
+                </div>
+                <div className="text-xs text-muted font-medium">answered</div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 space-y-1 text-center">
+                <div className="text-3xl font-black font-mono text-red-600 dark:text-red-400">
+                  {unansweredCount}
+                </div>
+                <div className="text-xs text-red-600 dark:text-red-400 font-medium">
+                  unanswered
+                </div>
+              </div>
+            </div>
+
+            {/* Jump to Unanswered Questions Grid */}
+            {unansweredCount > 0 && (
+              <div className="space-y-2">
+                <div className="text-xs text-muted font-medium">
+                  Unanswered questions score zero. Jump to one:
+                </div>
+                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+                  {unansweredIndices.map((idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => handleJumpToQuestion(idx)}
+                      className="w-8 h-8 rounded-lg bg-canvas border border-subtle hover:border-primary text-xs font-mono font-bold text-primary transition-colors flex items-center justify-center"
+                    >
+                      {idx + 1}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Bottom Actions */}
+            <div className="flex items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowSubmitModal(false)}
+                className="flex-1 py-3 px-4 rounded-2xl border border-subtle text-primary font-bold text-xs sm:text-sm hover:bg-canvas transition-colors"
+              >
+                Keep working
+              </button>
+
+              <button
+                type="button"
+                onClick={finishQuiz}
+                disabled={isSubmitting}
+                className="flex-1 py-3 px-4 rounded-2xl bg-elevated text-elevated font-bold text-xs sm:text-sm hover:opacity-90 transition-opacity shadow-md disabled:opacity-50"
+              >
+                {isSubmitting ? "Submitting..." : "Submit answers"}
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
 
-export default function QuizPage() {
+export default function QuizArenaPage() {
   return (
-    <Suspense fallback={<div className="p-12 text-center font-mono">Loading Exam Arena...</div>}>
+    <Suspense
+      fallback={
+        <div className="max-w-4xl mx-auto py-24 text-center space-y-4">
+          <div className="w-12 h-12 border-4 border-lime border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-muted font-mono text-sm">Loading Exam Arena...</p>
+        </div>
+      }
+    >
       <QuizArenaContent />
     </Suspense>
   );
