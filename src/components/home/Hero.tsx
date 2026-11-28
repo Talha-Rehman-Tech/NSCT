@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Clock } from "lucide-react";
 import { TryOneNowWidget } from "./TryOneNowWidget";
@@ -9,6 +9,7 @@ import { animateHero, animateFloating } from "@/lib/animations";
 export function Hero() {
   const containerRef = useRef<HTMLDivElement>(null);
   const bgCardRef = useRef<HTMLDivElement>(null);
+  const [isWeightageHovered, setIsWeightageHovered] = useState(false);
 
   useEffect(() => {
     const revertEntrance = animateHero(containerRef);
@@ -107,21 +108,32 @@ export function Hero() {
             </div>
           </div>
 
-          {/* Right Column: Layered Interactive Hero Widget matching Video */}
+          {/* Right Column: Layered Interactive Hero Widget */}
           <div className="lg:col-span-5 relative flex flex-col items-center justify-center pt-6 sm:pt-0">
-            {/* Floating pill matching Image 2 */}
+            {/* Floating pill matching reference design */}
             <div className="absolute -top-6 sm:-top-8 right-0 z-20 hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full border border-subtle bg-surface text-xs font-semibold text-primary shadow-sm hover:border-primary transition-all">
               <Clock className="w-3.5 h-3.5 text-muted" />
               <span>Timed weighted mocks</span>
             </div>
 
-            {/* Layer 1: Background Floating "Paper Weightage" Card */}
+            {/* Layer 1: Interactive "Paper Weightage" Card (Elevates on hover) */}
             <div
               ref={bgCardRef}
-              className="hero-bg-card absolute -top-8 -right-4 sm:-right-8 w-64 sm:w-72 bg-elevated text-elevated rounded-2xl p-4 sm:p-5 border border-subtle shadow-2xl z-0 pointer-events-none hidden sm:block opacity-95"
+              onMouseEnter={() => setIsWeightageHovered(true)}
+              onMouseLeave={() => setIsWeightageHovered(false)}
+              onClick={() => setIsWeightageHovered(!isWeightageHovered)}
+              className={`hero-bg-card absolute -top-8 -right-4 sm:-right-8 w-64 sm:w-72 bg-elevated text-elevated rounded-2xl p-4 sm:p-5 border shadow-2xl hidden sm:block transition-all duration-300 cursor-pointer ${
+                isWeightageHovered
+                  ? "z-30 scale-105 -translate-y-3 translate-x-2 border-lime ring-2 ring-lime/40 shadow-lime-glow/20 opacity-100"
+                  : "z-0 opacity-90 border-subtle hover:z-30 hover:scale-105 hover:opacity-100"
+              }`}
+              title="Click or hover to bring Paper Weightage to the front"
             >
               <div className="text-[10px] font-mono tracking-wider text-muted uppercase font-bold mb-3 flex items-center justify-between">
                 <span>PAPER WEIGHTAGE</span>
+                <span className="text-[9px] font-mono text-lime font-bold">
+                  {isWeightageHovered ? "▲ ON TOP" : "HOVER TO VIEW"}
+                </span>
               </div>
               <div className="space-y-2 text-xs">
                 <div>
@@ -168,16 +180,15 @@ export function Hero() {
                   + 6 more areas
                 </div>
               </div>
-
-              {/* Floating pill attached to the card */}
-              <div className="absolute -bottom-3 -right-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface border border-subtle shadow-md text-[11px] text-primary font-medium">
-                <Clock className="w-3 h-3 text-muted" />
-                <span>Timed weighted mocks</span>
-              </div>
             </div>
 
             {/* Layer 2: Foreground Interactive Try One Now Card */}
-            <div className="hero-quiz-card relative z-10 w-full flex justify-center">
+            <div
+              onMouseEnter={() => setIsWeightageHovered(false)}
+              className={`hero-quiz-card relative w-full flex justify-center transition-all duration-300 ${
+                isWeightageHovered ? "z-10 scale-[0.98] opacity-85" : "z-20 scale-100 opacity-100"
+              }`}
+            >
               <TryOneNowWidget />
             </div>
           </div>
