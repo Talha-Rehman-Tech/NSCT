@@ -344,7 +344,7 @@ export default function DashboardPage() {
                 <div className="text-[11px] font-mono text-muted uppercase tracking-wider">
                   Sub-Topics in {activeSubject.name}
                 </div>
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-56 overflow-y-auto pr-2 obsidian-scrollbar">
                   {activeSubject.subTopics.map((st) => (
                     <div
                       key={st.id}
@@ -364,12 +364,13 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {/* Action Button */}
+              {/* Action Button matching Image 1 */}
               <Link
                 href={`/quiz?subject=${activeSubject.id}`}
-                className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-opacity"
+                className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-all shadow-lime-glow group"
               >
-                <span>Practice Weak Subtopics →</span>
+                <span>Practice Weak Subtopics</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
           </div>

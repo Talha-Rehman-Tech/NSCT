@@ -108,7 +108,13 @@ export function Hero() {
           </div>
 
           {/* Right Column: Layered Interactive Hero Widget matching Video */}
-          <div className="lg:col-span-5 relative flex flex-col items-center justify-center">
+          <div className="lg:col-span-5 relative flex flex-col items-center justify-center pt-6 sm:pt-0">
+            {/* Floating pill matching Image 2 */}
+            <div className="absolute -top-6 sm:-top-8 right-0 z-20 hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full border border-subtle bg-surface text-xs font-semibold text-primary shadow-sm hover:border-primary transition-all">
+              <Clock className="w-3.5 h-3.5 text-muted" />
+              <span>Timed weighted mocks</span>
+            </div>
+
             {/* Layer 1: Background Floating "Paper Weightage" Card */}
             <div
               ref={bgCardRef}
