@@ -134,18 +134,17 @@ export function animateCardStagger(
 
     gsap.fromTo(
       elements,
-      { opacity: 0.2, y: 24, scale: 0.98 },
+      { opacity: 0.6, y: 16 },
       {
         opacity: 1,
         y: 0,
-        scale: 1,
         stagger,
-        duration: 0.55,
+        duration: 0.45,
         ease: "power2.out",
-        clearProps: "transform,opacity",
+        clearProps: "all",
         scrollTrigger: {
           trigger: containerRef.current,
-          start: "top 85%",
+          start: "top 90%",
           once: true,
         },
       }
