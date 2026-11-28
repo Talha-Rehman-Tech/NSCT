@@ -4,332 +4,256 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   Activity,
-  AlertTriangle,
   CheckCircle2,
   Clock,
   Sparkles,
   ArrowRight,
-  ChevronRight,
-  FileText,
   Upload,
   X,
   Zap,
-  RotateCcw,
   BookOpen,
-  Terminal,
+  Calendar,
+  AlertTriangle,
+  FileText,
+  Target,
+  Layers,
 } from "lucide-react";
 import { usePulse } from "@/context/PulseContext";
-import { RoutineBlock, RescueLesson } from "@/types/nsct";
 
 export default function DashboardPage() {
   const {
-    studentName,
-    isStrugglingSimulated,
-    routine,
-    aiLogs,
-    subjectMasteries,
-    activeRescueDrawer,
-    openRescueDrawer,
-    closeRescueDrawer,
-    healBlock,
-    toggleSimulateStruggling,
+    user,
+    subjectAreas,
+    revisionTasks,
+    toggleRevisionTask,
+    activeStudyPack,
+    loadSlidesPack,
+    isSlidesLoading,
+    testHistory,
   } = usePulse();
 
   const [selectedSubjectId, setSelectedSubjectId] = useState("databases");
-  const [drawerRepairAnswers, setDrawerRepairAnswers] = useState<Record<string, number>>({});
-  const [drawerPdfLoaded, setDrawerPdfLoaded] = useState(false);
+  const [slidesDrawerOpen, setSlidesDrawerOpen] = useState(false);
+  const [activeSlideAnswerMap, setActiveSlideAnswerMap] = useState<Record<string, number>>({});
 
   const activeSubject =
-    subjectMasteries.find((s) => s.subjectId === selectedSubjectId) || subjectMasteries[3];
+    subjectAreas.find((s) => s.id === selectedSubjectId) || subjectAreas[4];
 
-  const readinessPercentage = isStrugglingSimulated ? 54 : 78;
+  // Overall calculations
+  const totalSolved = 33 + testHistory.reduce((acc, t) => acc + t.totalQuestions, 0);
+  const weightedAccuracy = 66;
+  const readinessPercentage = 78;
+  const avgPace = 46;
 
-  const handleSelectDrawerAnswer = (questionId: string, idx: number) => {
-    setDrawerRepairAnswers((prev) => ({ ...prev, [questionId]: idx }));
+  const handleOpenSlidesHelper = async (type: "dbms" | "os" = "dbms") => {
+    setSlidesDrawerOpen(true);
+    if (!activeStudyPack || activeStudyPack.subjectId !== type) {
+      await loadSlidesPack(type);
+    }
   };
 
-  const handleFinishRescueLesson = () => {
-    healBlock("block-day-1");
-    closeRescueDrawer();
+  const handleSelectSlideAnswer = (questionId: string, optIdx: number) => {
+    setActiveSlideAnswerMap((prev) => ({ ...prev, [questionId]: optIdx }));
   };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-12">
-      {/* 1. TOP HERO BANNER (#0D0F0C Obsidian Black) */}
-      <div className="rounded-3xl bg-[#0D0F0C] text-white p-6 sm:p-10 border border-[#252B22] shadow-editorial-dark relative overflow-hidden">
-        {/* Subtle decorative glow */}
-        <div className="absolute right-0 top-0 w-96 h-96 bg-[#C6F432]/10 rounded-full blur-3xl pointer-events-none" />
+      {/* 1. TOP HERO BANNER (Obsidian #0D0F0C) matching prompt requirement */}
+      <div className="rounded-3xl bg-elevated text-elevated p-6 sm:p-10 border border-subtle shadow-editorial-dark relative overflow-hidden">
+        <div className="absolute right-0 top-0 w-96 h-96 bg-lime/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center z-10 relative">
-          {/* Left: Greeting & AI Telemetry State */}
+          {/* Left Greeting & Telemetry Metrics */}
           <div className="lg:col-span-8 space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono bg-[#1A1E18] text-gray-300 border border-[#252B22]">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  isStrugglingSimulated ? "bg-[#EF4444] animate-ping" : "bg-[#C6F432]"
-                }`}
-              />
-              <span className="font-bold text-white">AI TELEMETRY:</span>
-              <span className={isStrugglingSimulated ? "text-red-400 font-bold" : "text-[#C6F432]"}>
-                {isStrugglingSimulated
-                  ? "LATENCY SPIKE DETECTED (ACTION REQUIRED)"
-                  : "CALIBRATION OPTIMAL (ON TRACK)"}
-              </span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono bg-surface/20 text-muted border border-subtle">
+              <span className="w-2 h-2 rounded-full bg-lime animate-pulse" />
+              <span>HEC NSCT ADAPTIVE READINESS</span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
-              Welcome back, <span className="text-[#C6F432]">{studentName.split(" ")[0]}</span>
+            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-elevated leading-tight">
+              Welcome back, <span className="text-lime">{user.name.split(" ")[0]}</span>
             </h1>
 
-            <p className="text-sm sm:text-base text-gray-400 max-w-xl leading-relaxed">
-              {isStrugglingSimulated
-                ? "Cognitive telemetry detected a 46s hesitation in Relational Transactions with 33% accuracy. The Self-Healing Engine has automatically mutated Day 1 with an active Rescue Drill."
-                : "Your pacing across 10 competency areas is averaging 17.4s per analytical item. Ready to drill next weighted milestone."}
+            <p className="text-sm sm:text-base text-muted max-w-xl leading-relaxed">
+              Based on your previous diagnostic sets, cognitive telemetry is calibrating your daily weak-topic checklist. Target: 85% passing threshold.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
-                href="/quiz"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#C6F432] text-[#0D0F0C] font-bold text-xs sm:text-sm hover:opacity-90 transition-all shadow-lime-glow"
+                href="/practice"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-opacity shadow-lime-glow"
               >
-                <Zap className="w-4 h-4 fill-[#0D0F0C]" />
-                <span>Launch Cognitive Arena</span>
+                <Zap className="w-4 h-4 fill-lime-dark text-lime-dark" />
+                <span>Start Timed Mock Exam</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <button
-                onClick={() => openRescueDrawer("db-transactions")}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#1A1E18] text-white border border-[#252B22] hover:border-white font-semibold text-xs sm:text-sm transition-all"
+                onClick={() => handleOpenSlidesHelper("dbms")}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-surface text-primary border border-subtle hover:border-primary text-xs sm:text-sm font-semibold transition-colors"
               >
-                <FileText className="w-4 h-4 text-[#C6F432]" />
-                <span>Open PDF Rescue Drawer</span>
+                <FileText className="w-4 h-4 text-lime" />
+                <span>Open Slides Study Helper</span>
               </button>
             </div>
           </div>
 
-          {/* Right: SVG Circular Readiness Ring (#C6F432) */}
-          <div className="lg:col-span-4 flex items-center justify-center p-6 rounded-2xl bg-[#141712] border border-[#252B22]">
+          {/* Right SVG Circular Readiness Ring + Metrics */}
+          <div className="lg:col-span-4 flex items-center justify-center p-6 rounded-2xl bg-canvas/10 border border-subtle/40 gap-6">
             <div className="relative w-32 h-32 shrink-0">
               <svg className="w-full h-full transform -rotate-90">
+                <circle cx="64" cy="64" r="50" stroke="rgba(255,255,255,0.1)" strokeWidth="10" fill="transparent" />
                 <circle
                   cx="64"
                   cy="64"
-                  r="52"
-                  stroke="#252B22"
+                  r="50"
+                  stroke="#C6F432"
                   strokeWidth="10"
-                  fill="transparent"
-                />
-                <circle
-                  cx="64"
-                  cy="64"
-                  r="52"
-                  stroke={isStrugglingSimulated ? "#EF4444" : "#C6F432"}
-                  strokeWidth="10"
-                  strokeDasharray={2 * Math.PI * 52}
-                  strokeDashoffset={2 * Math.PI * 52 * (1 - readinessPercentage / 100)}
+                  strokeDasharray={2 * Math.PI * 50}
+                  strokeDashoffset={2 * Math.PI * 50 * (1 - readinessPercentage / 100)}
                   strokeLinecap="round"
                   fill="transparent"
                   className="transition-all duration-1000"
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-3xl font-black font-mono text-white">
-                  {readinessPercentage}%
-                </span>
-                <span className="text-[10px] font-mono text-gray-400">NSCT Readiness</span>
+                <span className="text-3xl font-black font-mono text-elevated">{readinessPercentage}%</span>
+                <span className="text-[10px] font-mono text-muted">Readiness</span>
               </div>
             </div>
 
-            <div className="ml-5 space-y-2 text-xs">
+            <div className="space-y-3 text-xs">
               <div>
-                <div className="font-bold text-white">Target Score</div>
-                <div className="text-[11px] text-gray-400 font-mono">85% Benchmark</div>
+                <div className="text-[10px] font-mono uppercase text-muted">Weighted Accuracy</div>
+                <div className="text-lg font-bold font-mono text-elevated">{weightedAccuracy}%</div>
               </div>
               <div>
-                <div className="font-bold text-[#C6F432]">Predicted Rank</div>
-                <div className="text-[11px] text-gray-400 font-mono">Top 8% National</div>
+                <div className="text-[10px] font-mono uppercase text-muted">Avg Pace</div>
+                <div className="text-lg font-bold font-mono text-lime">{avgPace}s / MCQ</div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 4 WHITE KPI CARDS */}
+      {/* 2. 4 KPI CARDS matching prompt */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <div className="bg-white rounded-2xl p-6 border border-[#E5E2D9] shadow-editorial">
-          <div className="text-xs font-mono uppercase tracking-wider text-gray-400">
+        <div className="bg-surface interactive-card card-spotlight rounded-2xl p-6 border border-subtle shadow-editorial hover:shadow-xl hover:border-lime/40">
+          <div className="text-xs font-mono uppercase tracking-wider text-muted">
             Questions Solved
           </div>
-          <div className="text-3xl font-extrabold font-mono text-[#0D0F0C] mt-1">142</div>
-          <div className="text-xs text-gray-500 mt-1">Across 10 Competencies</div>
+          <div className="text-3xl font-extrabold font-mono text-primary mt-1">{totalSolved}</div>
+          <div className="text-xs text-muted mt-1">Across 10 Competencies</div>
         </div>
 
-        <div className="bg-white rounded-2xl p-6 border border-[#E5E2D9] shadow-editorial">
-          <div className="text-xs font-mono uppercase tracking-wider text-gray-400">
-            Topics Mastered
+        <div className="bg-surface interactive-card card-spotlight rounded-2xl p-6 border border-subtle shadow-editorial hover:shadow-xl hover:border-lime/40">
+          <div className="text-xs font-mono uppercase tracking-wider text-muted">
+            Strong Subjects
           </div>
-          <div className="text-3xl font-extrabold font-mono text-[#0D0F0C] mt-1">19 / 147</div>
-          <div className="text-xs text-gray-500 mt-1">12 Pending Calibrations</div>
+          <div className="text-3xl font-extrabold font-mono text-primary mt-1">
+            {subjectAreas.filter((s) => (s.accuracy || 0) >= 70).length} / 10
+          </div>
+          <div className="text-xs text-muted mt-1">&ge;70% Accuracy Benchmark</div>
         </div>
 
-        <div className="bg-white rounded-2xl p-6 border border-[#E5E2D9] shadow-editorial">
-          <div className="text-xs font-mono uppercase tracking-wider text-gray-400">
-            Avg Pace (sec/Q)
+        <div className="bg-surface interactive-card card-spotlight rounded-2xl p-6 border border-subtle shadow-editorial hover:shadow-xl hover:border-lime/40">
+          <div className="text-xs font-mono uppercase tracking-wider text-muted">
+            Avg Time / MCQ
           </div>
-          <div
-            className={`text-3xl font-extrabold font-mono mt-1 ${
-              isStrugglingSimulated ? "text-amber-500" : "text-[#84CC16]"
-            }`}
-          >
-            {isStrugglingSimulated ? "34.8s" : "17.4s"}
+          <div className="text-3xl font-extrabold font-mono text-lime mt-1">
+            {avgPace}s
           </div>
-          <div className="text-xs text-gray-500 mt-1">Benchmark: 20.0s</div>
+          <div className="text-xs text-muted mt-1">Official Target: &le;60.0s</div>
         </div>
 
-        <div className="bg-white rounded-2xl p-6 border border-[#E5E2D9] shadow-editorial">
-          <div className="text-xs font-mono uppercase tracking-wider text-gray-400">
-            Days to NSCT
+        <div className="bg-surface interactive-card card-spotlight rounded-2xl p-6 border border-subtle shadow-editorial hover:shadow-xl hover:border-lime/40">
+          <div className="text-xs font-mono uppercase tracking-wider text-muted">
+            Days to Exam
           </div>
-          <div className="text-3xl font-extrabold font-mono text-[#0D0F0C] mt-1">18 Days</div>
-          <div className="text-xs text-gray-500 mt-1">Official Testing Window</div>
+          <div className="text-3xl font-extrabold font-mono text-primary mt-1">
+            18 Days
+          </div>
+          <div className="text-xs text-muted mt-1">HEC Testing Window 2026</div>
         </div>
       </div>
 
-      {/* 2. SELF-HEALING 7-DAY AI ROUTINE TIMELINE (FLAGSHIP FEATURE) */}
-      <div className="space-y-5">
+      {/* 3. PRACTICAL AI STUDY COACH: DAILY WEAK-TOPIC REVISION CHECKLIST */}
+      <div className="bg-surface rounded-3xl p-6 sm:p-8 border border-subtle shadow-editorial space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#0D0F0C] font-bold">
-              <Sparkles className="w-3.5 h-3.5 text-[#A1D410]" />
-              <span>Adaptive Cognitive Telemetry</span>
+            <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-primary uppercase">
+              <Sparkles className="w-3.5 h-3.5 text-lime" />
+              <span>AI Cognitive Study Coach</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-[#0D0F0C] tracking-tight">
-              Self-Healing 7-Day AI Routine
+            <h2 className="text-2xl font-black text-primary tracking-tight mt-0.5">
+              Daily Weak-Topic Revision Checklist
             </h2>
-            <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
-              When latency or errors spike, the engine dynamically shifts upcoming topics and injects high-priority Rescue Blocks.
+            <p className="text-xs text-muted">
+              Auto-generated surgical revision blocks tailored to topics where your accuracy fell below 60% or pace was slow.
             </p>
           </div>
 
-          <button
-            onClick={toggleSimulateStruggling}
-            className={`self-start sm:self-auto px-4 py-2 rounded-full text-xs font-mono font-bold transition-all border ${
-              isStrugglingSimulated
-                ? "bg-[#EF4444] text-white border-[#EF4444]"
-                : "bg-white text-[#0D0F0C] border-[#E5E2D9] hover:bg-[#EFECE1]"
-            }`}
-          >
-            {isStrugglingSimulated ? "Reset to Baseline" : "Trigger Demo Mutation"}
-          </button>
-        </div>
-
-        {/* 7-Day Routine Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
-          {routine.map((block) => {
-            const isRescue = block.type === "RESCUE";
-
-            return (
-              <div
-                key={block.id}
-                onClick={() => (isRescue ? openRescueDrawer(block.rescueTopicId) : null)}
-                className={`rounded-2xl p-4 sm:p-5 border transition-all flex flex-col justify-between relative cursor-pointer ${
-                  isRescue
-                    ? "bg-white border-[#EF4444] shadow-rescue-glow ring-2 ring-[#EF4444]/30"
-                    : block.isCompleted
-                    ? "bg-white border-[#84CC16] opacity-90"
-                    : "bg-white border-[#E5E2D9] hover:border-[#0D0F0C] shadow-editorial"
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-[11px] font-mono font-bold text-gray-500">
-                      {block.dayName}
-                    </span>
-                    {isRescue ? (
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black uppercase tracking-wider bg-red-100 text-red-700 animate-pulse">
-                        AI Mutated
-                      </span>
-                    ) : block.isCompleted ? (
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#C6F432]/30 text-[#0D0F0C]">
-                        Completed
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-mono text-gray-400">
-                        {block.durationMinutes}m
-                      </span>
-                    )}
-                  </div>
-
-                  <h4 className="text-xs sm:text-sm font-bold text-[#0D0F0C] leading-snug mb-2">
-                    {block.title}
-                  </h4>
-                  <div className="text-[11px] font-medium text-gray-500">
-                    {block.subject}
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-[#E5E2D9]">
-                  {isRescue ? (
-                    <div className="space-y-1">
-                      <div className="text-[10px] font-mono text-red-600 font-bold flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3" /> Click to Open Rescue Drawer
-                      </div>
-                    </div>
-                  ) : block.isCompleted ? (
-                    <div className="text-[10px] font-mono text-[#84CC16] font-semibold flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" /> Mastered
-                    </div>
-                  ) : (
-                    <div className="text-[10px] font-mono text-gray-400 flex items-center justify-between">
-                      <span>Standard Pace</span>
-                      <ChevronRight className="w-3 h-3" />
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Live Terminal-Style AI Reasoning Log Panel */}
-        <div className="rounded-2xl bg-[#0D0F0C] text-[#C6F432] p-5 border border-[#252B22] font-mono text-xs space-y-2 shadow-editorial-dark">
-          <div className="flex items-center justify-between pb-2 border-b border-[#252B22] text-gray-400">
-            <div className="flex items-center gap-2">
-              <Terminal className="w-4 h-4 text-[#C6F432]" />
-              <span className="font-bold text-white text-[11px]">COGNITIVE HEALER REASONING LOG</span>
-            </div>
-            <span className="text-[10px] text-gray-500">Live Agent Telemetry</span>
+          <div className="text-xs font-mono text-muted bg-canvas px-3 py-1.5 rounded-full border border-subtle">
+            {revisionTasks.filter((t) => t.isCompleted).length} of {revisionTasks.length} Completed
           </div>
-          <div className="space-y-1.5 max-h-36 overflow-y-auto pr-2 text-[11px]">
-            {aiLogs.map((log, idx) => (
-              <div key={idx} className="flex items-start gap-2">
-                <span className="text-gray-500 select-none">&gt;</span>
-                <span
-                  className={
-                    log.includes("ALERT") || log.includes("CRITICAL")
-                      ? "text-red-400 font-semibold"
-                      : log.includes("HEALED")
-                      ? "text-[#C6F432] font-semibold"
-                      : "text-gray-300"
-                  }
+        </div>
+
+        {/* Actionable Tasks List */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {revisionTasks.map((task) => (
+            <div
+              key={task.id}
+              onClick={() => toggleRevisionTask(task.id)}
+              className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${
+                task.isCompleted
+                  ? "bg-canvas border-subtle opacity-75"
+                  : "bg-surface border-subtle hover:border-primary shadow-sm"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={task.isCompleted}
+                onChange={() => {}}
+                className="w-4 h-4 mt-1 rounded text-lime focus:ring-lime cursor-pointer"
+              />
+              <div className="space-y-1 flex-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono font-bold text-muted uppercase">
+                    {task.day} • {task.subjectName}
+                  </span>
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-canvas border border-subtle text-primary">
+                    {task.questionCount} MCQs
+                  </span>
+                </div>
+                <h4
+                  className={`text-sm font-bold ${
+                    task.isCompleted ? "line-through text-muted" : "text-primary"
+                  }`}
                 >
-                  {log}
-                </span>
+                  {task.topic}
+                </h4>
+                <p className="text-xs text-muted leading-relaxed">{task.description}</p>
+                {task.reason && (
+                  <div className="text-[10px] font-mono text-alert-amber pt-1 flex items-center gap-1">
+                    <AlertTriangle className="w-3 h-3" />
+                    <span>{task.reason}</span>
+                  </div>
+                )}
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* 3. "WHERE YOU STAND" SPLIT VIEW */}
+      {/* 4. "WHERE YOU STAND" 10-SUBJECT BREAKDOWN */}
       <div className="space-y-4">
         <div>
-          <div className="text-xs font-mono uppercase tracking-wider text-gray-400">
+          <div className="text-xs font-mono uppercase tracking-wider text-muted">
             COMPETENCY BLUEPRINT
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-[#0D0F0C] tracking-tight">
-            Where You Stand
+          <h2 className="text-2xl sm:text-3xl font-black text-primary tracking-tight">
+            Where you stand
           </h2>
-          <p className="text-xs sm:text-sm text-gray-500">
+          <p className="text-xs sm:text-sm text-muted">
             Inspect official mastery progress across all 10 HEC NSCT competency domains.
           </p>
         </div>
@@ -337,43 +261,37 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left: 10 subjects list */}
           <div className="lg:col-span-7 space-y-2">
-            {subjectMasteries.map((sub) => {
-              const isSelected = sub.subjectId === selectedSubjectId;
-              const percent = sub.accuracy;
+            {subjectAreas.map((sub) => {
+              const isSelected = sub.id === selectedSubjectId;
+              const percent = sub.accuracy || 65;
 
               return (
                 <button
-                  key={sub.subjectId}
-                  onClick={() => setSelectedSubjectId(sub.subjectId)}
-                  className={`w-full text-left p-4 rounded-2xl border transition-all flex items-center justify-between ${
+                  key={sub.id}
+                  onClick={() => setSelectedSubjectId(sub.id)}
+                  className={`w-full text-left p-3.5 sm:p-4 rounded-2xl border transition-all flex items-center justify-between ${
                     isSelected
-                      ? "bg-white border-[#0D0F0C] shadow-md ring-1 ring-[#0D0F0C]"
-                      : "bg-white border-[#E5E2D9] hover:border-gray-400 text-gray-700"
+                      ? "bg-surface border-primary shadow-md ring-2 ring-lime"
+                      : "bg-surface border-subtle hover:border-muted text-primary"
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="w-6 h-6 rounded-md bg-[#EFECE1] font-mono text-[10px] font-bold flex items-center justify-center text-gray-700">
+                    <span className="w-6 h-6 rounded-md bg-canvas font-mono text-[10px] font-bold flex items-center justify-center text-primary border border-subtle">
                       {sub.code}
                     </span>
-                    <span className="text-xs sm:text-sm font-semibold text-[#0D0F0C]">
-                      {sub.subjectName}
+                    <span className="text-xs sm:text-sm font-semibold text-primary">
+                      {sub.name}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-4">
-                    <div className="w-24 sm:w-36 bg-[#EFECE1] h-2 rounded-full overflow-hidden hidden sm:block">
+                    <div className="w-24 sm:w-36 bg-canvas h-2 rounded-full overflow-hidden border border-subtle hidden sm:block">
                       <div
-                        className={`h-full rounded-full transition-all ${
-                          sub.status === "CRITICAL_WEAKNESS" ? "bg-red-500" : "bg-[#C6F432]"
-                        }`}
+                        className="h-full rounded-full bg-primary"
                         style={{ width: `${percent}%` }}
                       />
                     </div>
-                    <span
-                      className={`font-mono text-xs font-bold min-w-[36px] text-right ${
-                        sub.status === "CRITICAL_WEAKNESS" ? "text-red-600" : "text-[#0D0F0C]"
-                      }`}
-                    >
+                    <span className="font-mono text-xs font-bold min-w-[36px] text-right text-primary">
                       {percent}%
                     </span>
                   </div>
@@ -382,229 +300,234 @@ export default function DashboardPage() {
             })}
           </div>
 
-          {/* Right: Obsidian #0D0F0C Sub-topic Breakdown Panel */}
+          {/* Right: Elevated Detail Panel (#0D0F0C) */}
           <div className="lg:col-span-5 lg:sticky lg:top-24">
-            <div className="bg-[#0D0F0C] text-white rounded-3xl p-6 sm:p-7 border border-[#252B22] shadow-editorial-dark space-y-6">
+            <div className="bg-elevated text-elevated rounded-3xl p-6 sm:p-7 border border-subtle shadow-editorial-dark space-y-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] font-mono text-gray-400 uppercase tracking-wider">
-                    COMPETENCY DETAIL
+                  <div className="text-[10px] font-mono text-muted uppercase tracking-wider">
+                    Official HEC Area
                   </div>
-                  <h3 className="text-xl sm:text-2xl font-bold text-white mt-1">
-                    {activeSubject.subjectName}
+                  <h3 className="text-xl sm:text-2xl font-bold text-elevated mt-1">
+                    {activeSubject.name}
                   </h3>
                 </div>
-                <div
-                  className={`text-2xl font-black font-mono ${
-                    activeSubject.status === "CRITICAL_WEAKNESS" ? "text-red-400" : "text-[#C6F432]"
-                  }`}
-                >
-                  {activeSubject.accuracy}%
+                <div className="text-2xl font-black font-mono text-lime">
+                  {activeSubject.accuracy || 60}%
                 </div>
               </div>
 
-              {/* Mini KPIs */}
+              {/* 3 stat boxes */}
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="p-3 rounded-2xl bg-[#141712] border border-[#252B22]">
-                  <div className="text-gray-400 text-[10px]">Weightage</div>
-                  <div className="font-mono font-bold text-white mt-0.5">
+                <div className="p-3 rounded-2xl bg-canvas/10 border border-subtle/30">
+                  <div className="text-muted text-[10px]">Weightage</div>
+                  <div className="font-mono font-bold text-elevated !text-[#F7F5EE] mt-0.5">
                     {activeSubject.weightage}%
                   </div>
                 </div>
-                <div className="p-3 rounded-2xl bg-[#141712] border border-[#252B22]">
-                  <div className="text-gray-400 text-[10px]">Avg Pace</div>
-                  <div className="font-mono font-bold text-white mt-0.5">
-                    {activeSubject.averagePaceSec}s
+                <div className="p-3 rounded-2xl bg-canvas/10 border border-subtle/30">
+                  <div className="text-muted text-[10px]">Avg Pace</div>
+                  <div className="font-mono font-bold text-elevated !text-[#F7F5EE] mt-0.5">
+                    {activeSubject.averagePaceSec || 48}s
                   </div>
                 </div>
-                <div className="p-3 rounded-2xl bg-[#141712] border border-[#252B22]">
-                  <div className="text-gray-400 text-[10px]">Status</div>
-                  <div
-                    className={`font-mono font-bold text-[10px] mt-0.5 truncate ${
-                      activeSubject.status === "CRITICAL_WEAKNESS" ? "text-red-400" : "text-[#C6F432]"
-                    }`}
-                  >
-                    {activeSubject.status}
+                <div className="p-3 rounded-2xl bg-canvas/10 border border-subtle/30">
+                  <div className="text-muted text-[10px]">Subtopics</div>
+                  <div className="font-mono font-bold text-lime mt-0.5">
+                    {activeSubject.subTopics.length}
                   </div>
                 </div>
               </div>
 
-              {/* Subtopics breakdown */}
-              <div className="space-y-2 border-t border-[#252B22] pt-4">
-                <div className="text-[11px] font-mono text-gray-400 uppercase tracking-wider">
-                  Official Sub-Topics
+              {/* Subtopics breakdown list */}
+              <div className="space-y-2 border-t border-subtle/50 pt-4">
+                <div className="text-[11px] font-mono text-muted uppercase tracking-wider">
+                  Sub-Topics in {activeSubject.name}
                 </div>
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-56 overflow-y-auto pr-2 obsidian-scrollbar">
                   {activeSubject.subTopics.map((st) => (
                     <div
                       key={st.id}
-                      className="flex items-center justify-between text-xs py-1.5 border-b border-[#1A1E18]"
+                      className="flex items-center justify-between text-xs py-1.5 border-b border-subtle/30"
                     >
-                      <span className="text-gray-300 truncate max-w-[200px]">{st.name}</span>
+                      <span className="text-muted truncate max-w-[200px]">{st.name}</span>
                       <div className="flex items-center gap-2">
                         {st.isWeak && (
-                          <span className="text-[9px] font-mono font-bold text-red-400 bg-red-950/60 px-1.5 py-0.5 rounded">
+                          <span className="text-[9px] font-mono font-bold text-red-400 bg-red-950/80 px-1.5 py-0.5 rounded">
                             WEAK
                           </span>
                         )}
-                        <span className="font-mono text-gray-400 text-[11px]">{st.accuracy}%</span>
+                        <span className="font-mono text-muted text-[11px]">{st.accuracy || 60}%</span>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Action Button */}
+              {/* Action Button matching Image 1 */}
               <Link
-                href={`/quiz?subject=${activeSubject.subjectId}`}
-                className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-[#C6F432] text-[#0D0F0C] font-bold text-xs sm:text-sm hover:opacity-90 transition-opacity"
+                href={`/quiz?subject=${activeSubject.id}`}
+                className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-all shadow-lime-glow group"
               >
-                <span>Drill {activeSubject.subjectName} in Arena</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>Practice Weak Subtopics</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 4. SLIDE-TO-RESCUE DRAWER (Overlay) */}
-      {activeRescueDrawer && (
+      {/* 5. UNIVERSITY LECTURE SLIDES HELPER DRAWER (Slide-Over Drawer) */}
+      {slidesDrawerOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-end">
-          <div className="w-full max-w-2xl bg-[#F7F5EE] h-full shadow-2xl p-6 sm:p-8 overflow-y-auto space-y-6 flex flex-col justify-between animate-slideIn">
+          <div className="w-full max-w-2xl bg-canvas h-full shadow-2xl p-6 sm:p-8 overflow-y-auto space-y-6 flex flex-col justify-between animate-slideIn border-l border-subtle">
             <div className="space-y-6">
               {/* Drawer Header */}
-              <div className="flex items-center justify-between pb-4 border-b border-[#E5E2D9]">
+              <div className="flex items-center justify-between pb-4 border-b border-subtle">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-red-600 uppercase tracking-wider">
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                    <span>AI-Injected Rescue Drill</span>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-lime uppercase tracking-wider">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>AI Lecture Slides Study Pack</span>
                   </div>
-                  <h3 className="text-xl font-bold text-[#0D0F0C] mt-1">
-                    {activeRescueDrawer.topicName}
+                  <h3 className="text-xl font-bold text-primary mt-1">
+                    {activeStudyPack?.title || "University Slides Synthesis"}
                   </h3>
-                  <div className="text-xs text-gray-500 font-mono mt-0.5">
-                    {activeRescueDrawer.subjectName}
+                  <div className="text-xs text-muted font-mono mt-0.5">
+                    {activeStudyPack?.lectureTitle || "Ingesting Lecture Material"}
                   </div>
                 </div>
 
                 <button
-                  onClick={closeRescueDrawer}
-                  className="p-2 rounded-full text-gray-500 hover:text-black bg-white border border-[#E5E2D9]"
+                  onClick={() => setSlidesDrawerOpen(false)}
+                  className="p-2 rounded-full text-muted hover:text-primary bg-surface border border-subtle"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Trigger telemetry badge */}
-              <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 space-y-1">
-                <div className="font-bold font-mono uppercase">Telemetry Trigger:</div>
-                <p>{activeRescueDrawer.triggerReason}</p>
-              </div>
-
-              {/* PDF Dropzone & Sample CS Lecture Button */}
-              <div className="p-5 rounded-2xl bg-white border-2 border-dashed border-[#E5E2D9] space-y-3 text-center">
-                <div className="w-10 h-10 rounded-full bg-[#EFECE1] mx-auto flex items-center justify-center text-gray-600">
-                  <Upload className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[#0D0F0C]">
-                    Upload CS Lecture Notes / Syllabus PDF
-                  </h4>
-                  <p className="text-[11px] text-gray-500 mt-0.5">
-                    AI synthesizes surgical cheat-sheets from lecture slides
-                  </p>
-                </div>
+              {/* Preset Selector buttons */}
+              <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setDrawerPdfLoaded(true)}
-                  className="px-4 py-2 rounded-full bg-[#0D0F0C] text-white text-xs font-bold hover:bg-[#C6F432] hover:text-[#0D0F0C] transition-colors"
+                  onClick={() => loadSlidesPack("dbms")}
+                  disabled={isSlidesLoading}
+                  className="px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-surface border border-subtle hover:border-primary text-primary"
                 >
-                  {drawerPdfLoaded ? "✓ Lecture PDF Parsed" : "Use Sample CS Lecture PDF"}
+                  Try with Sample DBMS Slides
+                </button>
+                <button
+                  onClick={() => loadSlidesPack("os")}
+                  disabled={isSlidesLoading}
+                  className="px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-surface border border-subtle hover:border-primary text-primary"
+                >
+                  Try with Sample OS Slides
                 </button>
               </div>
 
-              {/* 5-Bullet Surgical Cheat-Sheet */}
-              <div className="bg-white rounded-2xl p-5 border border-[#E5E2D9] space-y-3">
-                <h4 className="text-xs font-mono font-bold text-[#0D0F0C] uppercase tracking-wider flex items-center gap-2">
-                  <BookOpen className="w-3.5 h-3.5 text-[#84CC16]" />
-                  <span>5-Bullet Surgical Cheat-Sheet</span>
+              {/* PDF Dropzone */}
+              <div className="p-5 rounded-2xl bg-surface border-2 border-dashed border-subtle space-y-2 text-center">
+                <Upload className="w-8 h-8 text-muted mx-auto" />
+                <h4 className="text-xs font-bold text-primary">
+                  Upload University Lecture Slides (PDF)
                 </h4>
-                <ul className="space-y-2 text-xs text-gray-700 leading-relaxed">
-                  {activeRescueDrawer.summaryBullets.map((bullet, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <span className="font-mono font-bold text-[#84CC16]">•</span>
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
+                <p className="text-[11px] text-muted">
+                  AI extracts core formulas, complexity bounds, and generates 5 targeted exam MCQs.
+                </p>
               </div>
 
-              {/* 3 Surgical Repair MCQs */}
-              <div className="space-y-4">
-                <h4 className="text-xs font-mono font-bold text-[#0D0F0C] uppercase tracking-wider flex items-center gap-2">
-                  <Zap className="w-3.5 h-3.5 text-amber-500" />
-                  <span>3 Interactive Repair MCQs</span>
-                </h4>
+              {/* Part 1: High-Yield Exam Summary (6-8 Bullet points) */}
+              {activeStudyPack && (
+                <div className="bg-surface rounded-2xl p-5 border border-subtle space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-mono font-bold text-primary uppercase">
+                    <BookOpen className="w-3.5 h-3.5 text-lime" />
+                    <span>High-Yield Exam Summary (6–8 Key Bullets)</span>
+                  </div>
+                  <ul className="space-y-2 text-xs text-primary leading-relaxed">
+                    {activeStudyPack.bulletSummary.map((b, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="font-mono font-bold text-lime">•</span>
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
-                {activeRescueDrawer.repairQuestions.map((q, qIdx) => {
-                  const userAns = drawerRepairAnswers[q.id];
-                  const isLocked = userAns !== undefined;
+              {/* Part 2: 5 NSCT-Style Practice MCQs */}
+              {activeStudyPack && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between text-xs font-mono font-bold text-primary uppercase">
+                    <span className="flex items-center gap-1.5">
+                      <Target className="w-3.5 h-3.5 text-lime" />
+                      <span>5 Interactive Practice MCQs</span>
+                    </span>
+                    <span className="text-muted">Instant Feedback</span>
+                  </div>
 
-                  return (
-                    <div
-                      key={q.id}
-                      className="p-4 rounded-xl bg-white border border-[#E5E2D9] space-y-3"
-                    >
-                      <div className="flex items-center justify-between text-[11px] font-mono text-gray-400">
-                        <span>Question {qIdx + 1} of 3</span>
-                        <span>Benchmark: {q.benchmarkSec}s</span>
+                  {activeStudyPack.practiceQuestions.map((q, qIdx) => {
+                    const userAns = activeSlideAnswerMap[q.id];
+                    const isLocked = userAns !== undefined;
+
+                    return (
+                      <div
+                        key={q.id}
+                        className="p-4 rounded-2xl bg-surface border border-subtle space-y-3"
+                      >
+                        <div className="flex items-center justify-between text-[11px] font-mono text-muted">
+                          <span>Question {qIdx + 1} of 5</span>
+                          <span>{q.difficulty}</span>
+                        </div>
+                        <p className="text-xs font-bold text-primary">{q.question}</p>
+
+                        <div className="space-y-2">
+                          {q.options.map((opt, optIdx) => {
+                            const isSelected = userAns === optIdx;
+                            const isRight = optIdx === q.correctOptionIndex;
+
+                            let btnStyle = "w-full text-left p-2.5 rounded-xl border text-xs flex items-center justify-between ";
+                            if (!isLocked) {
+                              btnStyle += "bg-canvas border-subtle hover:border-primary text-primary";
+                            } else if (isRight) {
+                              btnStyle += "bg-lime/20 border-lime font-bold text-primary";
+                            } else if (isSelected && !isRight) {
+                              btnStyle += "bg-red-50 border-red-300 text-red-900";
+                            } else {
+                              btnStyle += "bg-canvas border-subtle text-muted opacity-70";
+                            }
+
+                            return (
+                              <button
+                                key={optIdx}
+                                disabled={isLocked}
+                                onClick={() => handleSelectSlideAnswer(q.id, optIdx)}
+                                className={btnStyle}
+                              >
+                                <span>{opt}</span>
+                                {isLocked && isRight && <CheckCircle2 className="w-3.5 h-3.5 text-lime" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {isLocked && (
+                          <div className="p-2.5 rounded-xl bg-canvas border border-subtle text-[11px] text-muted leading-relaxed">
+                            <span className="font-bold text-primary">Explanation: </span>
+                            {q.explanation.whyCorrect}
+                          </div>
+                        )}
                       </div>
-                      <p className="text-xs font-bold text-[#0D0F0C]">{q.question}</p>
-
-                      <div className="space-y-2">
-                        {q.options.map((opt, optIdx) => {
-                          const isSelected = userAns === optIdx;
-                          const isRight = optIdx === q.correctOptionIndex;
-
-                          let btnClass =
-                            "w-full text-left p-2.5 rounded-lg border text-xs flex items-center justify-between ";
-
-                          if (!isLocked) {
-                            btnClass += "bg-[#F7F5EE] border-[#E5E2D9] hover:border-black";
-                          } else if (isRight) {
-                            btnClass += "bg-[#C6F432]/30 border-[#84CC16] font-bold text-black";
-                          } else if (isSelected && !isRight) {
-                            btnClass += "bg-red-50 border-red-400 text-red-900";
-                          } else {
-                            btnClass += "bg-gray-50 border-gray-200 text-gray-400";
-                          }
-
-                          return (
-                            <button
-                              key={optIdx}
-                              disabled={isLocked}
-                              onClick={() => handleSelectDrawerAnswer(q.id, optIdx)}
-                              className={btnClass}
-                            >
-                              <span>{opt}</span>
-                              {isLocked && isRight && <CheckCircle2 className="w-4 h-4 text-[#84CC16]" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
-            {/* Complete & Heal Block Button */}
-            <div className="pt-6 border-t border-[#E5E2D9]">
+            {/* Close / Complete button */}
+            <div className="pt-4 border-t border-subtle">
               <button
-                onClick={handleFinishRescueLesson}
-                className="w-full py-4 rounded-2xl bg-[#0D0F0C] text-[#C6F432] font-mono font-bold text-xs sm:text-sm hover:opacity-90 transition-opacity shadow-editorial flex items-center justify-center gap-2"
+                onClick={() => setSlidesDrawerOpen(false)}
+                className="w-full py-3.5 rounded-2xl bg-elevated text-elevated font-mono font-bold text-xs hover:opacity-90 transition-opacity"
               >
-                <CheckCircle2 className="w-4 h-4 text-[#C6F432]" />
-                <span>Mark Rescue Drill Healed & Restore Schedule</span>
+                Close Slides Helper
               </button>
             </div>
           </div>

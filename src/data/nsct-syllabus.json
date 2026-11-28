@@ -1,0 +1,847 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "NSCT Complete Exam Preparation Syllabus",
+  "sourceType": "official_hec_competency_framework",
+  "verifiedAt": "2026-11-28",
+  "source": {
+    "organization": "Higher Education Commission (HEC), Pakistan",
+    "documentTitle": "Areas of Competencies for National Skill Competency Test of IT Graduates",
+    "annexure": "Annexure-A",
+    "officialWebPage": "https://nsct.hec.gov.pk/AreasOfCompetencies",
+    "officialPdf": "https://nsct.hec.gov.pk/Area%20of%20Competencies%20-%20National%20Skill%20Competency%20Test.pdf",
+    "notes": "The HEC source publishes competency-area names, area weightages, and numbered topic titles. It does not specify detailed lesson subtopics, lesson text, learning outcomes, examples, practice questions, difficulty labels, or topic-level question counts. Those must be created as NSCT Pulse supplementary teaching material and must not be labelled as HEC-authored content."
+  },
+  "summary": {
+    "competencyAreaCount": 10,
+    "officialTopicCount": 149,
+    "totalWeightagePercent": 100
+  },
+  "competencyAreas": [
+    {
+      "id": "computer-networks-cloud-computing",
+      "name": "Computer Networks and Cloud Computing",
+      "weightagePercent": 10,
+      "topicCount": 10,
+      "topics": [
+        {
+          "id": "computer-networks-cloud-computing-01",
+          "number": 1,
+          "title": "Data Communication"
+        },
+        {
+          "id": "computer-networks-cloud-computing-02",
+          "number": 2,
+          "title": "Computer Networks"
+        },
+        {
+          "id": "computer-networks-cloud-computing-03",
+          "number": 3,
+          "title": "Data Link Layer"
+        },
+        {
+          "id": "computer-networks-cloud-computing-04",
+          "number": 4,
+          "title": "Network Layer"
+        },
+        {
+          "id": "computer-networks-cloud-computing-05",
+          "number": 5,
+          "title": "Transport Layer"
+        },
+        {
+          "id": "computer-networks-cloud-computing-06",
+          "number": 6,
+          "title": "Application Layer"
+        },
+        {
+          "id": "computer-networks-cloud-computing-07",
+          "number": 7,
+          "title": "Wireless Networks"
+        },
+        {
+          "id": "computer-networks-cloud-computing-08",
+          "number": 8,
+          "title": "Cloud Computing"
+        },
+        {
+          "id": "computer-networks-cloud-computing-09",
+          "number": 9,
+          "title": "Network Security (Networks Perspective)"
+        },
+        {
+          "id": "computer-networks-cloud-computing-10",
+          "number": 10,
+          "title": "Next Generation Networks"
+        }
+      ]
+    },
+    {
+      "id": "programming-cpp-java-python",
+      "name": "Programming (C++/Java/Python)",
+      "weightagePercent": 10,
+      "topicCount": 16,
+      "topics": [
+        {
+          "id": "programming-cpp-java-python-01",
+          "number": 1,
+          "title": "Programming Fundamentals"
+        },
+        {
+          "id": "programming-cpp-java-python-02",
+          "number": 2,
+          "title": "Data Types & Variables"
+        },
+        {
+          "id": "programming-cpp-java-python-03",
+          "number": 3,
+          "title": "Operators & Expressions"
+        },
+        {
+          "id": "programming-cpp-java-python-04",
+          "number": 4,
+          "title": "Control Structures"
+        },
+        {
+          "id": "programming-cpp-java-python-05",
+          "number": 5,
+          "title": "Functions / Methods"
+        },
+        {
+          "id": "programming-cpp-java-python-06",
+          "number": 6,
+          "title": "Input / Output Handling"
+        },
+        {
+          "id": "programming-cpp-java-python-07",
+          "number": 7,
+          "title": "Strings & Text Processing"
+        },
+        {
+          "id": "programming-cpp-java-python-08",
+          "number": 8,
+          "title": "Arrays & Collections"
+        },
+        {
+          "id": "programming-cpp-java-python-09",
+          "number": 9,
+          "title": "Object-Oriented Programming (OOP)"
+        },
+        {
+          "id": "programming-cpp-java-python-10",
+          "number": 10,
+          "title": "Memory Management Concepts"
+        },
+        {
+          "id": "programming-cpp-java-python-11",
+          "number": 11,
+          "title": "Exception & Error Handling"
+        },
+        {
+          "id": "programming-cpp-java-python-12",
+          "number": 12,
+          "title": "Modules, Packages & Libraries"
+        },
+        {
+          "id": "programming-cpp-java-python-13",
+          "number": 13,
+          "title": "Advanced Programming Concepts"
+        },
+        {
+          "id": "programming-cpp-java-python-14",
+          "number": 14,
+          "title": "Concurrency & Parallelism (Introductory)"
+        },
+        {
+          "id": "programming-cpp-java-python-15",
+          "number": 15,
+          "title": "Debugging, Testing & Optimization"
+        },
+        {
+          "id": "programming-cpp-java-python-16",
+          "number": 16,
+          "title": "Software Development Practices"
+        }
+      ]
+    },
+    {
+      "id": "data-structures-algorithms",
+      "name": "Data Structures & Algorithms",
+      "weightagePercent": 10,
+      "topicCount": 12,
+      "topics": [
+        {
+          "id": "data-structures-algorithms-01",
+          "number": 1,
+          "title": "Foundations of Data Structure and Algorithms"
+        },
+        {
+          "id": "data-structures-algorithms-02",
+          "number": 2,
+          "title": "Linear Data Structures"
+        },
+        {
+          "id": "data-structures-algorithms-03",
+          "number": 3,
+          "title": "Non-Linear Data Structures"
+        },
+        {
+          "id": "data-structures-algorithms-04",
+          "number": 4,
+          "title": "Searching Algorithms"
+        },
+        {
+          "id": "data-structures-algorithms-05",
+          "number": 5,
+          "title": "Sorting Algorithms"
+        },
+        {
+          "id": "data-structures-algorithms-06",
+          "number": 6,
+          "title": "Hashing"
+        },
+        {
+          "id": "data-structures-algorithms-07",
+          "number": 7,
+          "title": "Tree Algorithms"
+        },
+        {
+          "id": "data-structures-algorithms-08",
+          "number": 8,
+          "title": "Graph Algorithms"
+        },
+        {
+          "id": "data-structures-algorithms-09",
+          "number": 9,
+          "title": "Algorithm Design Techniques"
+        },
+        {
+          "id": "data-structures-algorithms-10",
+          "number": 10,
+          "title": "Advanced Data Structures"
+        },
+        {
+          "id": "data-structures-algorithms-11",
+          "number": 11,
+          "title": "String Algorithms"
+        },
+        {
+          "id": "data-structures-algorithms-12",
+          "number": 12,
+          "title": "Complexity & Optimization"
+        }
+      ]
+    },
+    {
+      "id": "operating-systems",
+      "name": "Operating Systems",
+      "weightagePercent": 5,
+      "topicCount": 12,
+      "topics": [
+        {
+          "id": "operating-systems-01",
+          "number": 1,
+          "title": "Introduction to Operating Systems"
+        },
+        {
+          "id": "operating-systems-02",
+          "number": 2,
+          "title": "Operating System Structures"
+        },
+        {
+          "id": "operating-systems-03",
+          "number": 3,
+          "title": "Process Management"
+        },
+        {
+          "id": "operating-systems-04",
+          "number": 4,
+          "title": "CPU Scheduling"
+        },
+        {
+          "id": "operating-systems-05",
+          "number": 5,
+          "title": "Thread Management"
+        },
+        {
+          "id": "operating-systems-06",
+          "number": 6,
+          "title": "Concurrency & Synchronization"
+        },
+        {
+          "id": "operating-systems-07",
+          "number": 7,
+          "title": "Deadlocks"
+        },
+        {
+          "id": "operating-systems-08",
+          "number": 8,
+          "title": "Memory Management"
+        },
+        {
+          "id": "operating-systems-09",
+          "number": 9,
+          "title": "File System Management"
+        },
+        {
+          "id": "operating-systems-10",
+          "number": 10,
+          "title": "Secondary Storage Management"
+        },
+        {
+          "id": "operating-systems-11",
+          "number": 11,
+          "title": "Input / Output Systems"
+        },
+        {
+          "id": "operating-systems-12",
+          "number": 12,
+          "title": "Protection & Security"
+        }
+      ]
+    },
+    {
+      "id": "software-engineering",
+      "name": "Software Engineering",
+      "weightagePercent": 10,
+      "topicCount": 16,
+      "topics": [
+        {
+          "id": "software-engineering-01",
+          "number": 1,
+          "title": "Introduction to Software Engineering"
+        },
+        {
+          "id": "software-engineering-02",
+          "number": 2,
+          "title": "Software Process Models"
+        },
+        {
+          "id": "software-engineering-03",
+          "number": 3,
+          "title": "Agile Software Development"
+        },
+        {
+          "id": "software-engineering-04",
+          "number": 4,
+          "title": "Software Requirements Engineering"
+        },
+        {
+          "id": "software-engineering-05",
+          "number": 5,
+          "title": "Software Project Management"
+        },
+        {
+          "id": "software-engineering-06",
+          "number": 6,
+          "title": "Software Design"
+        },
+        {
+          "id": "software-engineering-07",
+          "number": 7,
+          "title": "Software Architecture"
+        },
+        {
+          "id": "software-engineering-08",
+          "number": 8,
+          "title": "User Interface Design"
+        },
+        {
+          "id": "software-engineering-09",
+          "number": 9,
+          "title": "Software Implementation & Coding"
+        },
+        {
+          "id": "software-engineering-10",
+          "number": 10,
+          "title": "Software Testing"
+        },
+        {
+          "id": "software-engineering-11",
+          "number": 11,
+          "title": "Software Maintenance & Evolution"
+        },
+        {
+          "id": "software-engineering-12",
+          "number": 12,
+          "title": "Software Quality Assurance"
+        },
+        {
+          "id": "software-engineering-13",
+          "number": 13,
+          "title": "Software Metrics & Measurement"
+        },
+        {
+          "id": "software-engineering-14",
+          "number": 14,
+          "title": "Software Configuration Management"
+        },
+        {
+          "id": "software-engineering-15",
+          "number": 15,
+          "title": "Software Risk Management"
+        },
+        {
+          "id": "software-engineering-16",
+          "number": 16,
+          "title": "Software Security Engineering"
+        }
+      ]
+    },
+    {
+      "id": "web-development",
+      "name": "Web Development",
+      "weightagePercent": 10,
+      "topicCount": 17,
+      "topics": [
+        {
+          "id": "web-development-01",
+          "number": 1,
+          "title": "Introduction to Web Development"
+        },
+        {
+          "id": "web-development-02",
+          "number": 2,
+          "title": "Web Architecture & Protocols"
+        },
+        {
+          "id": "web-development-03",
+          "number": 3,
+          "title": "HTML Fundamentals"
+        },
+        {
+          "id": "web-development-04",
+          "number": 4,
+          "title": "CSS Fundamentals"
+        },
+        {
+          "id": "web-development-05",
+          "number": 5,
+          "title": "Advanced CSS & Responsive Design"
+        },
+        {
+          "id": "web-development-06",
+          "number": 6,
+          "title": "JavaScript Fundamentals"
+        },
+        {
+          "id": "web-development-07",
+          "number": 7,
+          "title": "Advanced JavaScript"
+        },
+        {
+          "id": "web-development-08",
+          "number": 8,
+          "title": "Frontend Frameworks & Libraries"
+        },
+        {
+          "id": "web-development-09",
+          "number": 9,
+          "title": "Backend Development Fundamentals"
+        },
+        {
+          "id": "web-development-10",
+          "number": 10,
+          "title": "Server-Side Programming"
+        },
+        {
+          "id": "web-development-11",
+          "number": 11,
+          "title": "Databases for Web Applications"
+        },
+        {
+          "id": "web-development-12",
+          "number": 12,
+          "title": "Web Security"
+        },
+        {
+          "id": "web-development-13",
+          "number": 13,
+          "title": "Web Performance & Optimization"
+        },
+        {
+          "id": "web-development-14",
+          "number": 14,
+          "title": "Web Testing & Debugging"
+        },
+        {
+          "id": "web-development-15",
+          "number": 15,
+          "title": "Deployment & Hosting"
+        },
+        {
+          "id": "web-development-16",
+          "number": 16,
+          "title": "Web APIs & Integration"
+        },
+        {
+          "id": "web-development-17",
+          "number": 17,
+          "title": "Modern Web Development Practices"
+        }
+      ]
+    },
+    {
+      "id": "ai-machine-learning-data-analytics",
+      "name": "AI / Machine Learning and Data Analytics",
+      "weightagePercent": 10,
+      "topicCount": 17,
+      "topics": [
+        {
+          "id": "ai-machine-learning-data-analytics-01",
+          "number": 1,
+          "title": "Introduction to AI, ML & Data Analytics"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-02",
+          "number": 2,
+          "title": "Mathematical Foundations"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-03",
+          "number": 3,
+          "title": "Python for AI & Data Analytics"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-04",
+          "number": 4,
+          "title": "Data Collection & Pre-processing"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-05",
+          "number": 5,
+          "title": "Exploratory Data Analysis (EDA)"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-06",
+          "number": 6,
+          "title": "Supervised Learning"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-07",
+          "number": 7,
+          "title": "Ensemble Learning"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-08",
+          "number": 8,
+          "title": "Unsupervised Learning"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-09",
+          "number": 9,
+          "title": "Model Evaluation & Validation"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-10",
+          "number": 10,
+          "title": "Feature Engineering & Selection"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-11",
+          "number": 11,
+          "title": "Deep Learning Fundamentals"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-12",
+          "number": 12,
+          "title": "Advanced Deep Learning"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-13",
+          "number": 13,
+          "title": "Natural Language Processing (NLP)"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-14",
+          "number": 14,
+          "title": "Computer Vision"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-15",
+          "number": 15,
+          "title": "Big Data Analytics (Introductory)"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-16",
+          "number": 16,
+          "title": "Model Deployment & MLOps Basics"
+        },
+        {
+          "id": "ai-machine-learning-data-analytics-17",
+          "number": 17,
+          "title": "AI Ethics, Security & Privacy"
+        }
+      ]
+    },
+    {
+      "id": "cyber-security",
+      "name": "Cyber Security",
+      "weightagePercent": 5,
+      "topicCount": 16,
+      "topics": [
+        {
+          "id": "cyber-security-01",
+          "number": 1,
+          "title": "Introduction to Cyber Security"
+        },
+        {
+          "id": "cyber-security-02",
+          "number": 2,
+          "title": "Security Fundamentals & Principles"
+        },
+        {
+          "id": "cyber-security-03",
+          "number": 3,
+          "title": "Cryptography Basics"
+        },
+        {
+          "id": "cyber-security-04",
+          "number": 4,
+          "title": "Network Security"
+        },
+        {
+          "id": "cyber-security-05",
+          "number": 5,
+          "title": "Operating System Security"
+        },
+        {
+          "id": "cyber-security-06",
+          "number": 6,
+          "title": "Web Application Security"
+        },
+        {
+          "id": "cyber-security-07",
+          "number": 7,
+          "title": "Malware & Attack Techniques"
+        },
+        {
+          "id": "cyber-security-08",
+          "number": 8,
+          "title": "Authentication & Access Control"
+        },
+        {
+          "id": "cyber-security-09",
+          "number": 9,
+          "title": "Secure Software Development"
+        },
+        {
+          "id": "cyber-security-10",
+          "number": 10,
+          "title": "Wireless & Mobile Security"
+        },
+        {
+          "id": "cyber-security-11",
+          "number": 11,
+          "title": "Cloud & Virtualization Security"
+        },
+        {
+          "id": "cyber-security-12",
+          "number": 12,
+          "title": "Digital Forensics"
+        },
+        {
+          "id": "cyber-security-13",
+          "number": 13,
+          "title": "Incident Response & Management"
+        },
+        {
+          "id": "cyber-security-14",
+          "number": 14,
+          "title": "Security Monitoring & Auditing"
+        },
+        {
+          "id": "cyber-security-15",
+          "number": 15,
+          "title": "Cyber Laws & Ethics"
+        },
+        {
+          "id": "cyber-security-16",
+          "number": 16,
+          "title": "Emerging Trends in Cyber Security"
+        }
+      ]
+    },
+    {
+      "id": "databases",
+      "name": "Databases",
+      "weightagePercent": 10,
+      "topicCount": 17,
+      "topics": [
+        {
+          "id": "databases-01",
+          "number": 1,
+          "title": "Introduction to Database Systems"
+        },
+        {
+          "id": "databases-02",
+          "number": 2,
+          "title": "Database System Architecture"
+        },
+        {
+          "id": "databases-03",
+          "number": 3,
+          "title": "Data Models"
+        },
+        {
+          "id": "databases-04",
+          "number": 4,
+          "title": "Relational Database Concepts"
+        },
+        {
+          "id": "databases-05",
+          "number": 5,
+          "title": "Relational Algebra & Calculus"
+        },
+        {
+          "id": "databases-06",
+          "number": 6,
+          "title": "Structured Query Language (SQL)"
+        },
+        {
+          "id": "databases-07",
+          "number": 7,
+          "title": "Advanced SQL"
+        },
+        {
+          "id": "databases-08",
+          "number": 8,
+          "title": "Database Design & Normalization"
+        },
+        {
+          "id": "databases-09",
+          "number": 9,
+          "title": "Transaction Management"
+        },
+        {
+          "id": "databases-10",
+          "number": 10,
+          "title": "Concurrency Control"
+        },
+        {
+          "id": "databases-11",
+          "number": 11,
+          "title": "Recovery Management"
+        },
+        {
+          "id": "databases-12",
+          "number": 12,
+          "title": "Indexing & File Organization"
+        },
+        {
+          "id": "databases-13",
+          "number": 13,
+          "title": "Query Processing & Optimization"
+        },
+        {
+          "id": "databases-14",
+          "number": 14,
+          "title": "Database Security"
+        },
+        {
+          "id": "databases-15",
+          "number": 15,
+          "title": "Distributed Databases"
+        },
+        {
+          "id": "databases-16",
+          "number": 16,
+          "title": "NoSQL & Modern Databases"
+        },
+        {
+          "id": "databases-17",
+          "number": 17,
+          "title": "Data Warehousing & Data Mining (Introductory)"
+        }
+      ]
+    },
+    {
+      "id": "problem-solving-analytical-skills",
+      "name": "Problem Solving And Analytical Skills",
+      "weightagePercent": 20,
+      "topicCount": 16,
+      "topics": [
+        {
+          "id": "problem-solving-analytical-skills-01",
+          "number": 1,
+          "title": "Introduction to Problem Solving"
+        },
+        {
+          "id": "problem-solving-analytical-skills-02",
+          "number": 2,
+          "title": "Problem Understanding & Analysis"
+        },
+        {
+          "id": "problem-solving-analytical-skills-03",
+          "number": 3,
+          "title": "Logical Reasoning Fundamentals"
+        },
+        {
+          "id": "problem-solving-analytical-skills-04",
+          "number": 4,
+          "title": "Algorithms & Flow Control"
+        },
+        {
+          "id": "problem-solving-analytical-skills-05",
+          "number": 5,
+          "title": "Data Representation & Abstraction"
+        },
+        {
+          "id": "problem-solving-analytical-skills-06",
+          "number": 6,
+          "title": "Pattern Recognition & Generalization"
+        },
+        {
+          "id": "problem-solving-analytical-skills-07",
+          "number": 7,
+          "title": "Mathematical & Quantitative Reasoning"
+        },
+        {
+          "id": "problem-solving-analytical-skills-08",
+          "number": 8,
+          "title": "Algorithmic Thinking"
+        },
+        {
+          "id": "problem-solving-analytical-skills-09",
+          "number": 9,
+          "title": "Critical Thinking & Decision Making"
+        },
+        {
+          "id": "problem-solving-analytical-skills-10",
+          "number": 10,
+          "title": "Debugging & Error Analysis"
+        },
+        {
+          "id": "problem-solving-analytical-skills-11",
+          "number": 11,
+          "title": "Complexity & Efficiency Awareness"
+        },
+        {
+          "id": "problem-solving-analytical-skills-12",
+          "number": 12,
+          "title": "Problem Solving Using Programming"
+        },
+        {
+          "id": "problem-solving-analytical-skills-13",
+          "number": 13,
+          "title": "Data-Driven Problem Solving"
+        },
+        {
+          "id": "problem-solving-analytical-skills-14",
+          "number": 14,
+          "title": "Creative & Innovative Thinking"
+        },
+        {
+          "id": "problem-solving-analytical-skills-15",
+          "number": 15,
+          "title": "Real-World Problem Solving"
+        },
+        {
+          "id": "problem-solving-analytical-skills-16",
+          "number": 16,
+          "title": "Communication & Documentation of Solutions"
+        }
+      ]
+    }
+  ],
+  "packagePurpose": "Website-ready official competency checklist plus NSCT Pulse supplementary learning-content standard."
+}

@@ -1,95 +1,88 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Check, Clock, Sparkles, ArrowRight, Zap, Shield, Sliders } from "lucide-react";
-import { SYLLABUS_SUBJECTS } from "@/data/syllabus";
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Check, Sliders, ArrowRight } from "lucide-react";
+import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
 import { PracticeDifficulty } from "@/types/nsct";
-import { usePulse } from "@/context/PulseContext";
 
-function PracticeBuilderContent() {
+export default function PracticeBuilderPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const { isStrugglingSimulated } = usePulse();
 
-  const initialSubject = searchParams.get("subject") || "all";
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string | "all">(initialSubject);
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string | "all">("prog-fund");
   const [difficulty, setDifficulty] = useState<PracticeDifficulty>("Mixed");
-  const [questionCount, setQuestionCount] = useState<number>(20);
-  const [aiCalibrationMode, setAiCalibrationMode] = useState<boolean>(true);
+  const [questionCount, setQuestionCount] = useState<10 | 20 | 50 | 100>(20);
 
   const isAllSubjects = selectedSubjectId === "all";
-  const currentSubjectObj = SYLLABUS_SUBJECTS.find((s) => s.id === selectedSubjectId);
+  const currentSubjectObj = OFFICIAL_NSCT_SYLLABUS.find((s) => s.id === selectedSubjectId);
 
-  let formatLabel = "";
-  if (isAllSubjects) {
-    if (questionCount === 10) formatLabel = "10 Qs Diagnostic • 10:00 Pace";
-    else if (questionCount === 20) formatLabel = "20 Qs Timed Mock • 20:00 Pace";
-    else if (questionCount === 50) formatLabel = "50 Qs Weighted • 50:00 Pace";
-    else formatLabel = "100 Qs Full Exam • 1:40:00 Time";
-  } else {
-    formatLabel = `${currentSubjectObj?.name || "Subject"} • ${questionCount} Questions`;
-  }
+  const difficultyDescriptions: Record<PracticeDifficulty, string> = {
+    Mixed: "All levels, as they come.",
+    Easy: "Core definitions and direct concepts.",
+    Moderate: "Standard exam-level problem solving.",
+    Difficult: "Edge cases, multi-step code analysis.",
+  };
 
   const handleStartPractice = () => {
     router.push(
-      `/quiz?subject=${selectedSubjectId}&difficulty=${difficulty}&count=${questionCount}&aiMode=${aiCalibrationMode}`
+      `/quiz?subject=${selectedSubjectId}&difficulty=${difficulty}&count=${questionCount}`
     );
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
-      {/* Page Title */}
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14">
+      {/* Top Header */}
       <div className="mb-8 space-y-2">
-        <div className="text-xs font-mono uppercase tracking-wider text-gray-500 flex items-center gap-2">
-          <Sliders className="w-3.5 h-3.5 text-[#84CC16]" />
-          <span>ADAPTIVE TEST BUILDER</span>
+        <div className="text-xs font-mono uppercase tracking-wider text-muted flex items-center gap-2 font-bold">
+          <Sliders className="w-3.5 h-3.5 text-lime" />
+          <span>OFFICIAL HEC NSCT BLUEPRINT</span>
         </div>
-        <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-[#0D0F0C]">
+        <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-primary">
           Build your <span className="marker-highlight">set</span>
         </h1>
-        <p className="text-sm sm:text-base text-gray-600 max-w-xl">
-          Pick a subject, a level, and a length. Cognitive Telemetry measures hesitation in milliseconds to calibrate your 7-day study routine.
+        <p className="text-sm sm:text-base text-muted max-w-xl">
+          Pick a subject or sit an authentic weighted mock. Track 60-second item pacing with live cognitive alerts.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Form: Steps 1, 2, 3 */}
-        <div className="lg:col-span-8 space-y-8">
+        {/* Left Column: 3 Steps */}
+        <div className="lg:col-span-8 space-y-6">
+          
           {/* STEP 1: SUBJECT SELECTION */}
-          <div className="bg-white rounded-2xl p-6 sm:p-7 border border-[#E5E2D9] shadow-editorial space-y-5">
+          <div className="bg-surface rounded-3xl p-6 sm:p-7 border border-subtle shadow-editorial space-y-4">
             <div className="flex items-center gap-3">
-              <span className="w-7 h-7 rounded-full bg-[#0D0F0C] text-white font-mono text-xs font-bold flex items-center justify-center">
+              <span className="w-6 h-6 rounded-full bg-elevated text-elevated font-mono text-xs font-bold flex items-center justify-center">
                 1
               </span>
-              <h2 className="text-lg font-bold text-[#0D0F0C]">
+              <h2 className="text-base sm:text-lg font-bold text-primary">
                 Choose Subject
               </h2>
             </div>
 
-            {/* "All Weighted Subjects" featured option */}
+            {/* "All Weighted Subjects" button */}
             <button
               type="button"
               onClick={() => setSelectedSubjectId("all")}
-              className={`w-full text-left p-4 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+              className={`w-full text-left p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                 isAllSubjects
-                  ? "bg-[#C6F432]/20 border-[#97C714] text-[#0D0F0C]"
-                  : "bg-[#F7F5EE] border-[#E5E2D9] hover:border-[#0D0F0C]"
+                  ? "bg-lime/15 border-lime text-primary shadow-sm"
+                  : "bg-canvas/50 border-subtle hover:border-primary"
               }`}
             >
               <div>
-                <div className="flex items-center gap-2 font-bold text-base">
-                  <span>All Weighted Subjects</span>
-                  {isAllSubjects && <Check className="w-4 h-4 text-[#84CC16]" />}
+                <div className="flex items-center gap-2 font-bold text-sm sm:text-base">
+                  <span>All Weighted Subjects (Matches Real NSCT)</span>
+                  {isAllSubjects && <Check className="w-4 h-4 text-lime" />}
                 </div>
-                <div className="text-xs text-gray-600 mt-0.5">
-                  Proportional mock pulling questions strictly according to the 100% official HEC blueprint
+                <div className="text-xs text-muted mt-0.5">
+                  Proportionally sampled from all 10 official HEC NSCT competency weightages.
                 </div>
               </div>
 
-              {/* Multi-segment mini visual bar */}
-              <div className="flex h-3 w-40 rounded-full overflow-hidden bg-black/10 p-0.5 gap-0.5 shrink-0">
-                <div className="bg-[#C6F432] h-full rounded-sm" style={{ width: "20%" }} />
+              {/* Segmented mini visual bar */}
+              <div className="flex h-3 w-36 rounded-full overflow-hidden bg-elevated/20 p-0.5 gap-0.5 shrink-0">
+                <div className="bg-lime h-full rounded-sm" style={{ width: "20%" }} />
                 <div className="bg-[#A3E635] h-full rounded-sm" style={{ width: "10%" }} />
                 <div className="bg-[#84CC16] h-full rounded-sm" style={{ width: "10%" }} />
                 <div className="bg-[#65A30D] h-full rounded-sm" style={{ width: "10%" }} />
@@ -98,36 +91,40 @@ function PracticeBuilderContent() {
                 <div className="bg-[#65A30D] h-full rounded-sm" style={{ width: "10%" }} />
                 <div className="bg-[#84CC16] h-full rounded-sm" style={{ width: "10%" }} />
                 <div className="bg-[#A3E635] h-full rounded-sm" style={{ width: "10%" }} />
-                <div className="bg-[#C6F432] h-full rounded-sm" style={{ width: "5%" }} />
+                <div className="bg-lime h-full rounded-sm" style={{ width: "5%" }} />
               </div>
             </button>
 
             {/* Individual Subjects Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              {SYLLABUS_SUBJECTS.map((sub) => {
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              {OFFICIAL_NSCT_SYLLABUS.map((sub) => {
                 const isSelected = selectedSubjectId === sub.id;
                 return (
                   <button
                     key={sub.id}
                     type="button"
                     onClick={() => setSelectedSubjectId(sub.id)}
-                    className={`p-3.5 rounded-xl border text-left flex items-center justify-between transition-all ${
+                    className={`p-3.5 rounded-2xl border text-left flex items-center justify-between transition-all hover:scale-[1.02] hover:shadow-md ${
                       isSelected
-                        ? "bg-[#0D0F0C] text-white border-[#0D0F0C] font-semibold shadow-sm"
-                        : "bg-[#F7F5EE] border-[#E5E2D9] hover:border-gray-400 text-gray-700"
+                        ? "bg-elevated text-elevated border-elevated font-semibold shadow-md ring-1 ring-lime/50"
+                        : "bg-canvas/50 border-subtle hover:border-muted hover:bg-surface text-primary"
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className={`w-6 h-6 rounded-md font-mono text-[10px] font-bold flex items-center justify-center shrink-0 ${
-                          isSelected ? "bg-white/20 text-white" : "bg-[#EFECE1] text-gray-600"
+                        className={`w-6 h-6 rounded-lg font-mono text-[10px] font-bold flex items-center justify-center shrink-0 ${
+                          isSelected
+                            ? "bg-lime text-lime-dark"
+                            : "bg-surface text-primary border border-subtle"
                         }`}
                       >
                         {sub.code}
                       </span>
-                      <span className="text-xs sm:text-sm truncate">{sub.name}</span>
+                      <span className={`text-xs sm:text-sm font-semibold truncate ${isSelected ? "!text-[#F7F5EE] font-bold" : "text-primary"}`}>
+                        {sub.name}
+                      </span>
                     </div>
-                    <span className="font-mono text-[11px] opacity-75 shrink-0 ml-1">
+                    <span className={`font-mono text-[11px] shrink-0 ml-1 ${isSelected ? "!text-[#F7F5EE] opacity-90" : "opacity-75 text-muted"}`}>
                       {sub.weightage}%
                     </span>
                   </button>
@@ -136,18 +133,19 @@ function PracticeBuilderContent() {
             </div>
           </div>
 
-          {/* STEP 2: DIFFICULTY */}
-          <div className="bg-white rounded-2xl p-6 sm:p-7 border border-[#E5E2D9] shadow-editorial space-y-4">
+          {/* STEP 2: DIFFICULTY (Segmented Bar matching Video) */}
+          <div className="bg-surface rounded-3xl p-6 sm:p-7 border border-subtle shadow-editorial space-y-3">
             <div className="flex items-center gap-3">
-              <span className="w-7 h-7 rounded-full bg-[#0D0F0C] text-white font-mono text-xs font-bold flex items-center justify-center">
+              <span className="w-6 h-6 rounded-full bg-elevated text-elevated font-mono text-xs font-bold flex items-center justify-center">
                 2
               </span>
-              <h2 className="text-lg font-bold text-[#0D0F0C]">
-                Difficulty Tier
+              <h2 className="text-base sm:text-lg font-bold text-primary">
+                Difficulty
               </h2>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {/* Single continuous segmented container matching video */}
+            <div className="bg-canvas p-1 rounded-2xl border border-subtle flex items-center gap-1">
               {(["Mixed", "Easy", "Moderate", "Difficult"] as PracticeDifficulty[]).map((level) => {
                 const isSelected = difficulty === level;
                 return (
@@ -155,10 +153,10 @@ function PracticeBuilderContent() {
                     key={level}
                     type="button"
                     onClick={() => setDifficulty(level)}
-                    className={`py-3 px-4 rounded-xl border text-center text-xs sm:text-sm font-semibold transition-all ${
+                    className={`flex-1 py-2.5 text-center text-xs sm:text-sm font-semibold rounded-xl transition-all ${
                       isSelected
-                        ? "bg-[#0D0F0C] text-white border-[#0D0F0C] shadow-sm"
-                        : "bg-[#F7F5EE] border-[#E5E2D9] hover:border-gray-400 text-gray-700"
+                        ? "bg-elevated !text-[#F7F5EE] shadow-sm font-bold"
+                        : "text-muted hover:text-primary"
                     }`}
                   >
                     {level}
@@ -166,148 +164,126 @@ function PracticeBuilderContent() {
                 );
               })}
             </div>
-            <p className="text-xs text-gray-500 font-mono">
-              {difficulty === "Mixed"
-                ? "Mixed adheres to official NSCT curve: 35% Easy, 50% Moderate, 15% Difficult."
-                : `Focuses questions strictly on ${difficulty} level.`}
+            <p className="text-xs text-muted pt-1">
+              {difficultyDescriptions[difficulty]}
             </p>
           </div>
 
-          {/* STEP 3: QUESTION COUNT */}
-          <div className="bg-white rounded-2xl p-6 sm:p-7 border border-[#E5E2D9] shadow-editorial space-y-4">
+          {/* STEP 3: QUESTIONS (Segmented Bar matching Video) */}
+          <div className="bg-surface rounded-3xl p-6 sm:p-7 border border-subtle shadow-editorial space-y-3">
             <div className="flex items-center gap-3">
-              <span className="w-7 h-7 rounded-full bg-[#0D0F0C] text-white font-mono text-xs font-bold flex items-center justify-center">
+              <span className="w-6 h-6 rounded-full bg-elevated text-elevated font-mono text-xs font-bold flex items-center justify-center">
                 3
               </span>
-              <h2 className="text-lg font-bold text-[#0D0F0C]">
-                Length & Format
+              <h2 className="text-base sm:text-lg font-bold text-primary">
+                Questions
               </h2>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {/* Single continuous segmented container matching video */}
+            <div className="bg-canvas p-1 rounded-2xl border border-subtle flex items-center gap-1">
               {[
-                { count: 10, label: "10 Qs Diagnostic", time: "10 mins" },
-                { count: 20, label: "20 Qs Timed Mock", time: "20 mins" },
-                { count: 50, label: "50 Qs Sectional", time: "50 mins" },
-                { count: 100, label: "100 Qs Full Exam", time: "1:40:00" },
-              ].map((opt) => {
-                const isSelected = questionCount === opt.count;
+                { count: 10, label: "10", sub: "untimed" },
+                { count: 20, label: "20", sub: "untimed" },
+                { count: 50, label: "50", sub: "untimed" },
+                { count: 100, label: "100", sub: "untimed" },
+              ].map((item) => {
+                const isSelected = questionCount === item.count;
                 return (
                   <button
-                    key={opt.count}
+                    key={item.count}
                     type="button"
-                    onClick={() => setQuestionCount(opt.count)}
-                    className={`p-4 rounded-xl border text-center transition-all ${
+                    onClick={() => setQuestionCount(item.count as 10 | 20 | 50 | 100)}
+                    className={`flex-1 py-2.5 text-center rounded-xl transition-all ${
                       isSelected
-                        ? "bg-[#0D0F0C] text-white border-[#0D0F0C] shadow-sm"
-                        : "bg-[#F7F5EE] border-[#E5E2D9] hover:border-gray-400 text-gray-700"
+                        ? "bg-elevated !text-[#F7F5EE] shadow-sm"
+                        : "text-muted hover:text-primary"
                     }`}
                   >
-                    <div className="text-xl font-bold font-mono">{opt.count}</div>
-                    <div
-                      className={`text-[10px] font-mono mt-0.5 ${
-                        isSelected ? "text-[#C6F432] font-semibold" : "text-gray-500"
-                      }`}
-                    >
-                      {opt.label}
-                    </div>
+                    <span className={`text-xs sm:text-sm font-bold font-mono block leading-tight ${isSelected ? "!text-[#F7F5EE]" : ""}`}>
+                      {item.label}
+                    </span>
+                    <span className={`text-[10px] opacity-70 block font-sans ${isSelected ? "!text-[#F7F5EE]" : ""}`}>
+                      {item.sub}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
+
         </div>
 
-        {/* Right Sticky Card: Obsidian #0D0F0C Summary Card */}
+        {/* Right Summary Card (Obsidian #0D0F0C) matching Video frame_005 */}
         <div className="lg:col-span-4 lg:sticky lg:top-24">
-          <div className="bg-[#0D0F0C] text-white rounded-3xl p-7 border border-[#252B22] shadow-editorial-dark space-y-6">
+          <div className="bg-elevated text-elevated rounded-3xl p-6 sm:p-7 border border-subtle shadow-2xl space-y-6 relative overflow-hidden">
+            {/* Ambient subtle lime glow */}
+            <div className="absolute -top-12 -right-12 w-48 h-48 bg-lime/10 rounded-full blur-3xl pointer-events-none" />
+
             <div>
-              <div className="text-xs font-mono uppercase tracking-wider text-gray-400">
-                CONFIGURED DRILL
+              <div className="text-[10px] font-mono uppercase tracking-wider text-muted font-bold mb-1">
+                YOUR SET
               </div>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-5xl font-black font-mono text-[#C6F432]">
+              <div className="flex items-baseline gap-2">
+                <span className="text-4xl sm:text-5xl font-black text-lime font-mono">
                   {questionCount}
                 </span>
-                <span className="text-base text-gray-300 font-medium">Questions</span>
+                <span className="text-sm font-medium text-elevated">
+                  questions
+                </span>
               </div>
             </div>
 
-            {/* Set details table */}
-            <div className="space-y-3 border-t border-[#252B22] pt-4 text-xs">
-              <div className="flex justify-between py-1 border-b border-[#1A1E18]">
-                <span className="text-gray-400">Subject</span>
-                <span className="font-semibold text-white">
+            {/* Details Table matching Video */}
+            <div className="space-y-3 text-xs border-y border-subtle/30 py-4">
+              <div className="flex items-center justify-between">
+                <span className="text-muted">Subject</span>
+                <span className="!text-[#F7F5EE] font-semibold text-right truncate max-w-[170px]">
                   {isAllSubjects ? "All Weighted Subjects" : currentSubjectObj?.name}
                 </span>
               </div>
 
-              <div className="flex justify-between py-1 border-b border-[#1A1E18]">
-                <span className="text-gray-400">Difficulty</span>
-                <span className="font-semibold text-white">{difficulty}</span>
+              <div className="flex items-center justify-between">
+                <span className="text-muted">Level</span>
+                <span className="!text-[#F7F5EE] font-semibold">{difficulty}</span>
               </div>
 
-              <div className="flex justify-between py-1 border-b border-[#1A1E18]">
-                <span className="text-gray-400">Exam Share</span>
-                <span className="font-semibold text-white">
-                  {isAllSubjects ? "100% of Exam Blueprint" : `${currentSubjectObj?.weightage}% of Blueprint`}
+              <div className="flex items-center justify-between">
+                <span className="text-muted">Share of paper</span>
+                <span className="text-lime font-mono font-bold">
+                  {isAllSubjects ? "100%" : `${currentSubjectObj?.weightage}%`}
                 </span>
               </div>
 
-              <div className="flex justify-between py-1 border-b border-[#1A1E18]">
-                <span className="text-gray-400">Format</span>
-                <span className="font-semibold text-white">{formatLabel}</span>
+              <div className="flex items-center justify-between">
+                <span className="text-muted">Format</span>
+                <span className="!text-[#F7F5EE] font-semibold">
+                  {isAllSubjects ? "Full Mock • untimed" : "Subject practice • untimed"}
+                </span>
               </div>
 
-              <div className="flex justify-between py-1 border-b border-[#1A1E18]">
-                <span className="text-gray-400">Telemetry Tracking</span>
-                <span className="font-semibold text-[#C6F432]">Pacing (20s/Q Benchmark)</span>
+              <div className="flex items-center justify-between">
+                <span className="text-muted">Available</span>
+                <span className="font-mono !text-[#F7F5EE]">100 questions</span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-muted">You&apos;ve completed</span>
+                <span className="font-mono !text-[#F7F5EE]">18/100 (18%)</span>
               </div>
             </div>
 
-            {/* AI Routine Calibration Mode Toggle Switch */}
-            <div className="p-3.5 rounded-2xl bg-[#141712] border border-[#252B22] flex items-center justify-between">
-              <div>
-                <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#C6F432]" />
-                  <span>AI Routine Calibration</span>
-                </div>
-                <div className="text-[10px] text-gray-400 mt-0.5">
-                  Update 7-day schedule if hesitations detected
-                </div>
-              </div>
-
-              {/* Toggle switch button */}
-              <button
-                type="button"
-                onClick={() => setAiCalibrationMode(!aiCalibrationMode)}
-                className={`w-11 h-6 rounded-full transition-colors p-0.5 flex items-center ${
-                  aiCalibrationMode ? "bg-[#C6F432] justify-end" : "bg-gray-700 justify-start"
-                }`}
-              >
-                <div className="w-5 h-5 rounded-full bg-[#0D0F0C] shadow-sm" />
-              </button>
-            </div>
-
-            {/* Start Practice CTA */}
+            {/* Big Electric Lime CTA Button matching Video */}
             <button
               onClick={handleStartPractice}
-              className="w-full flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-[#C6F432] text-[#0D0F0C] font-black text-sm hover:opacity-95 hover:scale-[1.01] transition-all shadow-lime-glow"
+              className="w-full inline-flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-lime text-lime-dark font-black text-sm hover:opacity-95 hover:scale-[1.02] transition-all shadow-lime-glow group"
             >
-              <span>Start Practice &rarr;</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>Start practice →</span>
             </button>
           </div>
         </div>
+
       </div>
     </div>
-  );
-}
-
-export default function PracticePage() {
-  return (
-    <Suspense fallback={<div className="p-12 text-center font-mono text-sm">Loading Test Builder...</div>}>
-      <PracticeBuilderContent />
-    </Suspense>
   );
 }

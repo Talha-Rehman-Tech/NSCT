@@ -10,31 +10,28 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#F7F5EE", // Warm Cream primary background
-        obsidian: {
-          DEFAULT: "#0D0F0C", // Obsidian Black for containers/heroes/cards
-          light: "#141712",
-          surface: "#1A1E18",
-          border: "#252B22"
-        },
+        canvas: "var(--bg-canvas)",
         surface: {
-          DEFAULT: "#FFFFFF",
-          card: "#FFFFFF",
-          muted: "#EFECE1",
-          border: "#E5E2D9"
+          DEFAULT: "var(--bg-surface)",
+          card: "var(--bg-surface)",
         },
+        elevated: "var(--bg-elevated)",
+        "text-elevated": "var(--text-elevated)",
+        primary: {
+          DEFAULT: "var(--text-primary)",
+        },
+        muted: "var(--text-muted)",
+        subtle: "var(--border-subtle)",
         lime: {
-          DEFAULT: "#C6F432", // Electric Lime brand accent
+          DEFAULT: "var(--accent-lime)",
           hover: "#B6E624",
           soft: "rgba(198, 244, 50, 0.15)",
-          dark: "#3B4E04",
-          text: "#0D0F0C"
+          dark: "#0D0F0C",
         },
-        telemetry: {
-          amber: "#F59E0B", // Shaky / Slow pace
-          crimson: "#EF4444", // Critical weakness / AI Rescue block
-          green: "#10B981" // Mastered
-        }
+        alert: {
+          amber: "var(--alert-amber)",
+          crimson: "var(--alert-crimson)",
+        },
       },
       fontFamily: {
         sans: ["'Plus Jakarta Sans'", "system-ui", "-apple-system", "sans-serif"],

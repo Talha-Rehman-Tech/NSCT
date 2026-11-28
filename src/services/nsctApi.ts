@@ -1,257 +1,263 @@
+/**
+ * NSCT Pulse - Data Access & AI Services Client
+ * Modular API client decoupled from UI. Ready for Node.js REST, Python FastAPI, or AWS Cloud.
+ */
+
 import {
   Question,
-  QuestionTelemetry,
-  RoutineBlock,
-  RescueLesson,
-  BattleState,
-  TelemetryStatus,
+  QuestionResult,
+  RevisionTask,
+  SlidesStudyPack,
+  BattleRoom,
+  TestSessionResult,
+  PracticeConfig,
 } from "@/types/nsct";
-import { QUESTION_BANK } from "@/data/questions";
+import { SAMPLE_NSCT_QUESTIONS } from "@/data/sampleQuestions";
+import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
+
+const DEFAULT_TARGET_SEC = 60;
 
 /**
- * NSCT Pulse — Async Data-Access Wrapper & Enterprise API Gateway Client
- * Future-proof wrapper configured for:
- * 1. Node.js backend integration
- * 2. Python FastAPI ML model inference (cognitive latency & hesitation classification)
- * 3. AWS Bedrock / S3 / DynamoDB synchronization
+ * 1. Evaluate a student's test submission
+ * Calculates score, flags slow pacing (>60s), and computes subject accuracy.
  */
+export async function evaluateTest(
+  config: PracticeConfig,
+  questions: Question[],
+  userAnswers: Record<string, number | null>,
+  timeSpentMap: Record<string, number>
+): Promise<TestSessionResult> {
+  // Simulate minimal network latency
+  await new Promise((r) => setTimeout(r, 300));
 
-// Helper to simulate network latency for realistic SaaS feel
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  // API_HOOK: Replace with POST /api/v1/tests/evaluate or AWS Lambda
+  const results: Record<string, QuestionResult> = {};
+  let correctCount = 0;
+  let totalTime = 0;
 
-/**
- * Evaluates an MCQ submission with cognitive hesitation telemetry.
- * Determines if an answer was MASTERED, SHAKY_HIGH_RISK (slow but correct),
- * GUESSWORK (fast and wrong), or CRITICAL_WEAKNESS (slow and wrong).
- */
-export async function evaluateAttempt(
-  questionId: string,
-  selectedOptionIndex: number,
-  timeTakenSec: number
-): Promise<QuestionTelemetry> {
-  // TODO: Connect to backend API route: POST /api/v1/telemetry/evaluate
-  // Example future implementation:
-  // const res = await fetch(`${process.env.NEXT_PUBLIC_NODE_BACKEND_URL}/telemetry/evaluate`, {
-  //   method: 'POST',
-  //   body: JSON.stringify({ questionId, selectedOptionIndex, timeTakenSec })
-  // });
-  // return res.json();
+  questions.forEach((q) => {
+    const selected = userAnswers[q.id] ?? null;
+    const isCorrect = selected !== null && selected === q.correctOptionIndex;
+    const timeSpent = timeSpentMap[q.id] || 35;
+    const isSlow = timeSpent > (q.targetSec || DEFAULT_TARGET_SEC);
 
-  await delay(120);
+    if (isCorrect) correctCount++;
+    totalTime += timeSpent;
 
-  const q = QUESTION_BANK.find((item) => item.id === questionId) || QUESTION_BANK[0];
-  const isCorrect = selectedOptionIndex === q.correctOptionIndex;
-  const benchmarkSec = 20; // 20s standard benchmark for NSCT analytical MCQs
-  const isHesitated = timeTakenSec > benchmarkSec;
-
-  let status: TelemetryStatus = "MASTERED";
-  if (isCorrect && !isHesitated) {
-    status = "MASTERED";
-  } else if (isCorrect && isHesitated) {
-    status = "SHAKY_HIGH_RISK"; // Correct, but user struggled / took too long
-  } else if (!isCorrect && !isHesitated) {
-    status = "GUESSWORK"; // Rushed guess
-  } else {
-    status = "CRITICAL_WEAKNESS"; // Struggled for long time and still got it wrong
-  }
-
-  return {
-    questionId: q.id,
-    topicId: q.topicId,
-    topicName: q.topicName,
-    subjectId: q.subjectId,
-    selectedOptionIndex,
-    isCorrect,
-    benchmarkSec,
-    timeTakenSec,
-    isHesitated,
-    status,
-  };
-}
-
-/**
- * Triggers the AI Self-Healing Routine Engine.
- * Dynamically recalculates the 7-day study routine based on latest error & hesitation patterns.
- */
-export async function mutateRoutine(
-  currentRoutine: RoutineBlock[],
-  strugglingTopicId?: string
-): Promise<{ mutatedRoutine: RoutineBlock[]; aiLogs: string[] }> {
-  // TODO: Connect to Python ML model endpoint: POST /api/v1/routine/calibrate
-  // Example future implementation:
-  // const res = await fetch(`${process.env.NEXT_PUBLIC_PYTHON_MODEL_URL}/routine/calibrate`, {
-  //   method: 'POST',
-  //   headers: { 'Content-Type': 'application/json' },
-  //   body: JSON.stringify({ telemetryList })
-  // });
-  // return res.json();
-
-  await delay(200);
-
-  const timestamp = new Date().toLocaleTimeString();
-
-  // If struggling topic is triggered, inject rescue block on Day 1 & Day 2
-  const updatedRoutine = currentRoutine.map((block) => {
-    if (block.dayNumber === 1 && block.type !== "RESCUE") {
-      return {
-        ...block,
-        type: "RESCUE" as const,
-        title: "AI Rescue Drill: SQL Joins & ACID Locking",
-        subject: "Databases",
-        durationMinutes: 18,
-        isCompleted: false,
-        isMutated: true,
-        aiReason: "Cognitive Telemetry detected 46s hesitation (Benchmark: 20s) with 33% accuracy in SQL Joins.",
-        rescueTopicId: "db-transactions",
-      };
-    }
-    if (block.dayNumber === 2 && block.type !== "RESCUE") {
-      return {
-        ...block,
-        type: "RESCUE" as const,
-        title: "Micro-Repair: Recursion Stack & Tree Traversal",
-        subject: "DSA",
-        durationMinutes: 15,
-        isCompleted: false,
-        isMutated: true,
-        aiReason: "Latency spike detected on 2 recursion boundary questions.",
-        rescueTopicId: "ds-trees",
-      };
-    }
-    return block;
+    results[q.id] = {
+      questionId: q.id,
+      selectedOptionIndex: selected,
+      isCorrect,
+      timeSpentSec: timeSpent,
+      isSlow,
+      targetSec: q.targetSec || DEFAULT_TARGET_SEC,
+    };
   });
 
-  const aiLogs = [
-    `[${timestamp}] COGNITIVE TELEMETRY: Analyzed latest session. Detected 46s latency in SQL transactions (benchmark: 20s).`,
-    `[${timestamp}] AI REASONER: Classification flagged as CRITICAL_WEAKNESS. Halting linear progression.`,
-    `[${timestamp}] SELF-HEALING ENGINE: Injected 18-min Rescue Drill on Day 1 & pushed distributed systems to Day 4.`,
-    `[${timestamp}] PRED-ACCURACY: Retargeted expected NSCT mastery from 54% to 82% post-drill.`,
-  ];
+  const totalQuestions = questions.length;
+  const incorrectCount = totalQuestions - correctCount;
+  const accuracy = Math.round((correctCount / totalQuestions) * 100);
+  const avgTimeSec = Math.round(totalTime / totalQuestions);
 
-  return { mutatedRoutine: updatedRoutine, aiLogs };
-}
-
-/**
- * Generates an automated AI Rescue Lesson with a 5-bullet cheat-sheet
- * and 3 surgical repair MCQs (from uploaded lecture PDF or predefined topic syllabus).
- */
-export async function generatePdfRescue(topicId: string, pdfName?: string): Promise<RescueLesson> {
-  // TODO: Connect to AWS Bedrock (Claude 3.5 Sonnet / Llama 3) via backend endpoint: POST /api/v1/rescue/generate
-  // Example future implementation:
-  // const formData = new FormData();
-  // formData.append('pdf', pdfFile);
-  // const res = await fetch(`${process.env.NEXT_PUBLIC_NODE_BACKEND_URL}/rescue/generate`, { method: 'POST', body: formData });
-  // return res.json();
-
-  await delay(350);
+  const subjectName =
+    config.subjectId === "all"
+      ? "Full Weighted Mock"
+      : OFFICIAL_NSCT_SYLLABUS.find((s) => s.id === config.subjectId)?.name || "Subject Practice";
 
   return {
-    topicId,
-    topicName: "Relational Transactions & ACID Isolation",
-    subjectName: "Databases (10% Weightage)",
-    accuracy: 33,
-    triggerReason: "Exceeded 20s benchmark by +26s on isolation levels. Confusion between Read Committed vs Repeatable Read.",
-    summaryBullets: [
-      "ACID Overview: Atomicity ensures all-or-nothing execution; Durability ensures committed WAL logs survive node crashes.",
-      "Dirty Read: Reading uncommitted modifications of a concurrent transaction. Prevented by Read Committed and higher.",
-      "Non-Repeatable Read: Re-reading the same row within a transaction produces altered data because another committed update occurred. Prevented by Repeatable Read.",
-      "Phantom Read: New rows matching a WHERE clause appear in subsequent queries. Prevented by Serializable isolation with predicate/range locks.",
-      "Deadlock Prevention: 2PL (Two-Phase Locking) guarantees serializability via Growing (acquiring locks) and Shrinking (releasing locks) phases.",
-    ],
-    repairQuestions: [
-      {
-        id: "rescue-q1",
-        subjectId: "databases",
-        subjectName: "Databases",
-        topicId: "db-transactions",
-        topicName: "Relational Transactions & ACID",
-        difficulty: "Moderate",
-        benchmarkSec: 20,
-        question: "Under the SQL standard, which phenomenon is permitted under 'Read Committed' isolation but prevented under 'Repeatable Read'?",
-        options: [
-          "Dirty Read",
-          "Non-Repeatable Read",
-          "Phantom Read",
-          "Lost Update"
-        ],
-        correctOptionIndex: 1,
-        explanation: {
-          whyCorrect: "Read Committed prevents Dirty Reads, but still allows Non-Repeatable Reads. Repeatable Read locks the read rows so they cannot be altered before transaction commit.",
-        }
-      },
-      {
-        id: "rescue-q2",
-        subjectId: "databases",
-        subjectName: "Databases",
-        topicId: "db-transactions",
-        topicName: "Relational Transactions & ACID",
-        difficulty: "Easy",
-        benchmarkSec: 15,
-        question: "Which ACID property guarantees that once a transaction completes, its changes are written to non-volatile storage and survive power failures?",
-        options: [
-          "Atomicity",
-          "Consistency",
-          "Isolation",
-          "Durability"
-        ],
-        correctOptionIndex: 3,
-        explanation: {
-          whyCorrect: "Durability guarantees persistence of committed updates via Write-Ahead Logging (WAL) and disk flushes.",
-        }
-      },
-      {
-        id: "rescue-q3",
-        subjectId: "databases",
-        subjectName: "Databases",
-        topicId: "db-transactions",
-        topicName: "Relational Transactions & ACID",
-        difficulty: "Difficult",
-        benchmarkSec: 20,
-        question: "In Strict Two-Phase Locking (Strict 2PL), when are exclusive (write) locks released?",
-        options: [
-          "Immediately after each individual write operation finishes",
-          "At the very end of the transaction after COMMIT or ROLLBACK",
-          "As soon as the growing phase reaches maximum lock count",
-          "Whenever a concurrent read request is received"
-        ],
-        correctOptionIndex: 1,
-        explanation: {
-          whyCorrect: "Strict 2PL holds all exclusive write locks until the transaction terminates (Commit/Abort) to completely prevent cascading aborts.",
-        }
-      }
-    ]
+    id: `test-run-${Date.now()}`,
+    timestamp: Date.now(),
+    config,
+    subjectName,
+    questions,
+    results,
+    totalQuestions,
+    correctCount,
+    incorrectCount,
+    accuracy,
+    totalTimeSec: totalTime,
+    avgTimeSec,
   };
 }
 
 /**
- * Returns mock state for 1v1 Campus Peer Speed Sprint
+ * 2. Generate Weak-Topic Actionable Revision Checklist
+ * Analyzes weak subjects and generates a day-by-day checklist.
  */
-export async function getBattleState(roomCode = "NSCT-409"): Promise<BattleState> {
-  // TODO: Connect to WebSockets / AWS API Gateway WebSocket connection: wss://arena.nsctpulse.ai/battle
-  await delay(100);
+export async function generateRevisionPlan(
+  weakSubjectIds: string[] = ["databases", "prog-fund", "os"]
+): Promise<RevisionTask[]> {
+  // Simulate AI model inference latency
+  await new Promise((r) => setTimeout(r, 200));
+
+  // API_HOOK: Connect to AWS Bedrock (Claude 3.5 Sonnet) or Python FastAPI
+  return [
+    {
+      id: "rev-task-1",
+      day: "Day 1",
+      subjectId: "databases",
+      subjectName: "Databases",
+      topic: "SQL Joins & Three-Valued Logic",
+      description: "Review Inner vs Outer joins, NULL handling, and practice 15 timed MCQs under 60s benchmark.",
+      questionCount: 15,
+      isCompleted: false,
+      reason: "Accuracy dropped below 35% on previous diagnostic attempt.",
+    },
+    {
+      id: "rev-task-2",
+      day: "Day 2",
+      subjectId: "prog-fund",
+      subjectName: "Programming Fundamentals",
+      topic: "Pointers, References & Dynamic Memory",
+      description: "Drill pointer arithmetic (`ptr + 2`, `ptr2 - ptr1`) and malloc/new lifecycle questions.",
+      questionCount: 20,
+      isCompleted: false,
+      reason: "Pacing exceeded 60s target on pointer dereferencing items.",
+    },
+    {
+      id: "rev-task-3",
+      day: "Day 3",
+      subjectId: "databases",
+      subjectName: "Databases",
+      topic: "ACID Properties & Two-Phase Locking (2PL)",
+      description: "Study growing vs shrinking phase invariants to master conflict serializability.",
+      questionCount: 12,
+      isCompleted: false,
+      reason: "Flagged high-risk conceptual confusion in concurrency control.",
+    },
+    {
+      id: "rev-task-4",
+      day: "Day 4",
+      subjectId: "os",
+      subjectName: "Operating Systems",
+      topic: "Coffman Deadlock Conditions & Banker's Algorithm",
+      description: "Review resource allocation graphs and safe sequence calculation procedures.",
+      questionCount: 10,
+      isCompleted: true,
+      reason: "Mastered baseline verification drill.",
+    },
+    {
+      id: "rev-task-5",
+      day: "Day 5",
+      subjectId: "dsa",
+      subjectName: "Data Structures & Algorithms",
+      topic: "Hash Table Open Addressing & Clustering",
+      description: "Contrast linear probing primary clustering with quadratic secondary clustering.",
+      questionCount: 15,
+      isCompleted: false,
+      reason: "Recommended to reinforce data structure retrieval bounds.",
+    },
+    {
+      id: "rev-task-6",
+      day: "Day 6",
+      subjectId: "problem-solving",
+      subjectName: "Problem Solving",
+      topic: "Recurrence Relations & Master Theorem",
+      description: "Practice Cases 1, 2, and 3 asymptotic bounds with divide-and-conquer examples.",
+      questionCount: 15,
+      isCompleted: false,
+      reason: "Essential for the 20% official weightage domain.",
+    },
+    {
+      id: "rev-task-7",
+      day: "Day 7",
+      subjectId: "all",
+      subjectName: "All 10 Areas",
+      topic: "Full 100-Question Timed Simulation",
+      description: "Complete a full-length 100-question weighted mock exam strictly within 100 minutes.",
+      questionCount: 100,
+      isCompleted: false,
+      reason: "Final cognitive calibration before the official HEC NSCT test window.",
+    },
+  ];
+}
+
+/**
+ * 3. Generate Practical AI Slides Study Pack
+ * Synthesizes 6-8 high-yield bullet points and 5 practice MCQs from lecture slides.
+ */
+export async function generateSlidesStudyPack(
+  topicType: "dbms" | "os" | "custom" = "dbms"
+): Promise<SlidesStudyPack> {
+  // Simulate PDF ingestion & LLM reasoning latency
+  await new Promise((r) => setTimeout(r, 400));
+
+  // API_HOOK: Send PDF to AWS S3 & trigger Bedrock Claude document analysis
+  if (topicType === "os") {
+    return {
+      id: "pack-os-01",
+      title: "Operating Systems: CPU Scheduling & Deadlocks",
+      subjectId: "os",
+      lectureTitle: "CS301_Lecture_Slides_Week6_Concurrency.pdf",
+      bulletSummary: [
+        "A process state transition involves Ready -> Running -> Waiting -> Terminated, managed via the Process Control Block (PCB).",
+        "Context switching latency is purely OS overhead; no useful work is performed during registers and MMU pointer reloads.",
+        "Preemptive scheduling (e.g. Round Robin, SRTF) allows high-priority tasks to interrupt running processes, unlike FCFS.",
+        "Deadlock strictly requires 4 simultaneous Coffman conditions: Mutual Exclusion, Hold & Wait, No Preemption, and Circular Wait.",
+        "Banker's Algorithm prevents deadlock by simulating maximum resource requests and ensuring at least one safe sequence exists.",
+        "Paging eliminates external fragmentation by mapping non-contiguous physical frames to contiguous virtual memory pages.",
+        "Effective Memory Access Time (EMAT) depends directly on TLB hit rate: EMAT = HitRate * (TLB + Mem) + (1 - HitRate) * (TLB + 2*Mem).",
+      ],
+      practiceQuestions: SAMPLE_NSCT_QUESTIONS.filter((q) => q.subjectId === "os").concat(
+        SAMPLE_NSCT_QUESTIONS.filter((q) => q.subjectId === "prog-fund").slice(0, 3)
+      ),
+    };
+  }
+
+  // Default DBMS Pack
+  return {
+    id: "pack-db-01",
+    title: "Database Systems: Normalization, Joins & ACID",
+    subjectId: "databases",
+    lectureTitle: "CS204_DBMS_Lecture_Transaction_Management.pdf",
+    bulletSummary: [
+      "Inner Join returns only matching rows where the join predicate evaluates to TRUE. Rows with NULL in either table are discarded.",
+      "In SQL three-valued logic (3VL), comparisons involving NULL evaluate to UNKNOWN, which evaluates to FALSE in WHERE and JOIN filters.",
+      "1NF requires atomic values; 2NF removes partial functional dependencies on candidate keys; 3NF removes transitive dependencies.",
+      "BCNF (Boyce-Codd) requires that for every non-trivial functional dependency X -> Y, X must strictly be a Superkey.",
+      "ACID: Atomicity (all-or-nothing), Consistency (invariants hold), Isolation (concurrent safety), Durability (persisted via WAL logs).",
+      "Two-Phase Locking (2PL) guarantees conflict serializability by separating lock acquisition (growing) from lock release (shrinking).",
+      "B+ Trees maintain sequential leaf pointers (unlike standard B-trees), making range queries O(log N + k) instead of random disk seeks.",
+    ],
+    practiceQuestions: SAMPLE_NSCT_QUESTIONS.filter((q) => q.subjectId === "databases").concat(
+      SAMPLE_NSCT_QUESTIONS.filter((q) => q.subjectId === "problem-solving").slice(0, 3)
+    ),
+  };
+}
+
+/**
+ * 4. 1v1 Campus Peer Battle Matchmaking & Bot Simulation
+ */
+export async function createOrJoinBattle(
+  roomCode: string = "NSCT-409",
+  isBot: boolean = false
+): Promise<BattleRoom> {
+  // Simulate matchmaking delay
+  await new Promise((r) => setTimeout(r, 350));
+
+  // Pick 5 rapid-fire questions across subjects
+  const sprintQuestions = [
+    SAMPLE_NSCT_QUESTIONS[0], // PS Big-O
+    SAMPLE_NSCT_QUESTIONS[2], // PF Pointers
+    SAMPLE_NSCT_QUESTIONS[8], // DB Joins
+    SAMPLE_NSCT_QUESTIONS[10], // NC Subnetting
+    SAMPLE_NSCT_QUESTIONS[12], // WD Event Loop
+  ];
 
   return {
-    roomCode,
-    active: true,
-    currentTurn: 2,
-    totalQuestions: 5,
-    userPlayer: {
-      id: "u-talha",
-      name: "Talha Rehman (You)",
-      campus: "FAST-NUCES Islamabad",
-      currentQuestionIndex: 2,
-      score: 180,
-      streak: 2,
-      finished: false,
-    },
-    peerPlayer: {
-      id: "u-peer",
-      name: "Zainab Malik",
-      campus: "NUST SEECS",
-      currentQuestionIndex: 3,
-      score: 210,
-      streak: 3,
-      finished: false,
-    },
+    id: `battle-${Date.now()}`,
+    code: roomCode,
+    opponentName: isBot ? "Campus AI Challenger" : "Ayesha Tariq",
+    opponentAvatar: isBot ? "🤖" : "AT",
+    opponentCampus: isBot ? "Fast Evaluator Bot" : "NUST SEECS (Islamabad)",
+    isBot,
+    questions: sprintQuestions,
+    userCurrentIndex: 0,
+    opponentCurrentIndex: 0,
+    userScore: 0,
+    opponentScore: 0,
+    userAnswers: {},
+    opponentAnswers: {},
+    isFinished: false,
   };
 }

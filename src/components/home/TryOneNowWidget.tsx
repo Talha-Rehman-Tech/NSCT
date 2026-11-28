@@ -1,170 +1,222 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, XCircle, ArrowRight, RotateCcw, Sparkles } from "lucide-react";
-import { QUESTION_BANK } from "@/data/questions";
+import { CheckCircle2, XCircle, ArrowRight } from "lucide-react";
 import { animateOptionClick } from "@/lib/animations";
 
+interface WidgetQuestion {
+  id: string;
+  category: string;
+  difficulty: "Easy" | "Moderate" | "Difficult";
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+const WIDGET_QUESTIONS: WidgetQuestion[] = [
+  {
+    id: "q1",
+    category: "DSA",
+    difficulty: "Moderate",
+    question: "Which data structure gives the best average time for checking whether a value is present?",
+    options: ["Sorted array", "Linked list", "Hash set", "Stack"],
+    correctIndex: 2,
+    explanation: "A hash set provides O(1) average lookup using hash table indexing, whereas sorted array takes O(log N) and linked list/stack take O(N).",
+  },
+  {
+    id: "q2",
+    category: "Problem Solving",
+    difficulty: "Moderate",
+    question: "Given a 5L and a 3L jug, how many steps are needed to measure exactly 4L of water?",
+    options: ["4 steps", "6 steps", "8 steps", "Impossible"],
+    correctIndex: 1,
+    explanation: "Fill 5L jug, pour into 3L jug (leaving 2L in 5L). Empty 3L, pour 2L into 3L. Fill 5L again and top off 3L (which needs 1L). Exactly 4L remains in 5L jug (6 steps).",
+  },
+  {
+    id: "q3",
+    category: "Databases",
+    difficulty: "Easy",
+    question: "Which SQL clause restricts rows before any aggregate functions are applied?",
+    options: ["HAVING", "WHERE", "ORDER BY", "GROUP BY"],
+    correctIndex: 1,
+    explanation: "WHERE filters rows before aggregation, while HAVING filters groups after aggregation.",
+  },
+  {
+    id: "q4",
+    category: "Operating Systems",
+    difficulty: "Difficult",
+    question: "Which condition is NOT strictly required for a deadlock to occur according to Coffman?",
+    options: ["Mutual Exclusion", "Hold and Wait", "Preemption allowed", "Circular Wait"],
+    correctIndex: 2,
+    explanation: "The four Coffman conditions are Mutual Exclusion, Hold and Wait, No Preemption, and Circular Wait. If preemption is allowed, deadlock cannot occur.",
+  },
+];
+
 export function TryOneNowWidget() {
-  const sampleQuestions = QUESTION_BANK.slice(0, 4);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [showExplanation, setShowExplanation] = useState(false);
+  const [activeDifficultyFilter, setActiveDifficultyFilter] = useState<string>("All");
 
-  const currentQ = sampleQuestions[currentIndex];
+  const currentQ = WIDGET_QUESTIONS[currentIndex];
 
   const handleSelectOption = (idx: number, e: React.MouseEvent<HTMLButtonElement>) => {
-    if (selectedOption !== null) return; // already answered
+    if (selectedOption !== null) return;
     animateOptionClick(e.currentTarget);
     setSelectedOption(idx);
     setShowExplanation(true);
   };
 
-  const handleNext = () => {
+  const handleSkipOrNext = () => {
     setSelectedOption(null);
     setShowExplanation(false);
-    setCurrentIndex((prev) => (prev + 1) % sampleQuestions.length);
+    setCurrentIndex((prev) => (prev + 1) % WIDGET_QUESTIONS.length);
   };
 
-  const isCorrect = selectedOption === currentQ.correctOptionIndex;
+  const isCorrect = selectedOption === currentQ.correctIndex;
 
   return (
-    <div className="w-full max-w-lg bg-white dark:bg-[#161719] rounded-3xl p-6 sm:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.06)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-[#E7E4DC] dark:border-[#27292D] transition-all relative overflow-hidden">
-      {/* Top Header Badge */}
-      <div className="flex items-center justify-between pb-4 border-b border-[#F0ECE2] dark:border-[#25272B] mb-5">
-        <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-[#84CC16] animate-pulse"></span>
-          <span className="text-xs font-mono font-semibold uppercase tracking-wider text-[#666] dark:text-[#A0A5B0]">
-            Try one now • {currentQ.topicName.split("&")[0]}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-mono text-gray-400">
-            {currentIndex + 1} of {sampleQuestions.length}
-          </span>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FAF8F5] dark:bg-[#202226] text-[#555] dark:text-[#AAA] border border-[#E6E2D8] dark:border-[#333]">
-            {currentQ.difficulty}
-          </span>
-        </div>
-      </div>
-
-      {/* Question Text */}
-      <h3 className="text-base sm:text-lg font-semibold text-[#141517] dark:text-[#F2F4F7] leading-snug mb-5">
-        {currentQ.question}
-      </h3>
-
-      {/* Options List */}
-      <div className="space-y-2.5 mb-5">
-        {currentQ.options.map((option, idx) => {
-          const letter = String.fromCharCode(65 + idx);
-          const isSelected = selectedOption === idx;
-          const isThisCorrect = idx === currentQ.correctOptionIndex;
-
-          let btnClasses =
-            "w-full text-left p-3.5 rounded-2xl border text-sm font-medium flex items-center justify-between transition-all duration-150 ";
-
-          if (selectedOption === null) {
-            btnClasses +=
-              "bg-white dark:bg-[#1A1C1F] border-[#E5E1D7] dark:border-[#2C2E33] hover:border-black dark:hover:border-[#BEF264] hover:bg-[#FAF8F5] dark:hover:bg-[#22252A] text-[#222] dark:text-[#DDD]";
-          } else if (isThisCorrect) {
-            btnClasses +=
-              "bg-[#BEF264]/20 border-[#84CC16] text-[#141517] dark:text-[#F2F4F7] font-semibold";
-          } else if (isSelected && !isThisCorrect) {
-            btnClasses +=
-              "bg-red-50 dark:bg-red-950/30 border-red-500 text-red-900 dark:text-red-200 font-semibold";
-          } else {
-            btnClasses +=
-              "bg-gray-50/50 dark:bg-[#151618] border-[#E8E5DD] dark:border-[#25272A] opacity-60 text-gray-500";
-          }
-
-          return (
-            <button
-              key={idx}
-              onClick={(e) => handleSelectOption(idx, e)}
-              disabled={selectedOption !== null}
-              className={btnClasses}
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  className={`w-6 h-6 rounded-lg text-xs flex items-center justify-center font-bold font-mono transition-colors ${
-                    isSelected
-                      ? isThisCorrect
-                        ? "bg-[#84CC16] text-black"
-                        : "bg-red-500 text-white"
-                      : isThisCorrect && selectedOption !== null
-                      ? "bg-[#84CC16] text-black"
-                      : "bg-[#F0ECE1] dark:bg-[#26282E] text-[#555] dark:text-[#AAA]"
-                  }`}
-                >
-                  {letter}
-                </span>
-                <span className="leading-tight">{option}</span>
-              </div>
-              {selectedOption !== null && (
-                <div>
-                  {isThisCorrect && (
-                    <CheckCircle2 className="w-5 h-5 text-[#84CC16]" />
-                  )}
-                  {isSelected && !isThisCorrect && (
-                    <XCircle className="w-5 h-5 text-red-500" />
-                  )}
-                </div>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Instant Feedback & Detailed Explanation */}
-      {showExplanation && (
-        <div className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-[#1A1C1F] border border-[#E7E3D8] dark:border-[#2C2E33] space-y-2 mb-4 animate-fadeIn">
+    <div className="w-full max-w-[440px] flex flex-col items-center">
+      {/* Main Card */}
+      <div className="w-full bg-surface interactive-card card-spotlight rounded-3xl p-6 sm:p-7 shadow-2xl border border-subtle transition-all relative overflow-hidden backdrop-blur-md">
+        {/* Top Header Row */}
+        <div className="flex items-center justify-between pb-3.5 border-b border-subtle/80 mb-4">
           <div className="flex items-center gap-2">
-            <span
-              className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                isCorrect
-                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                  : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-              }`}
-            >
-              {isCorrect ? "Correct answer!" : "Incorrect"}
-            </span>
-            <span className="text-xs text-gray-500">
-              Option {String.fromCharCode(65 + currentQ.correctOptionIndex)} is the right answer.
+            <span className="w-2.5 h-2.5 rounded-full bg-lime animate-pulse"></span>
+            <span className="text-xs font-semibold text-primary">
+              Try one now
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-[#444] dark:text-[#CCC] leading-relaxed">
-            {currentQ.explanation.whyCorrect}
-          </p>
-          {selectedOption !== currentQ.correctOptionIndex &&
-            selectedOption !== null &&
-            currentQ.explanation.whyIncorrect &&
-            currentQ.explanation.whyIncorrect[selectedOption] && (
-              <p className="text-xs text-[#888] dark:text-[#999] border-t border-[#EBE7DD] dark:border-[#2E3036] pt-2 italic">
-                {currentQ.explanation.whyIncorrect[selectedOption]}
-              </p>
-            )}
+          <div className="text-xs font-mono text-muted">
+            {currentIndex + 1} / {WIDGET_QUESTIONS.length}
+          </div>
         </div>
-      )}
 
-      {/* Widget Footer Controls */}
-      <div className="flex items-center justify-between pt-2">
-        <span className="text-[11px] text-gray-500 flex items-center gap-1">
-          <Sparkles className="w-3.5 h-3.5 text-[#84CC16]" /> No sign-in needed to sample
-        </span>
-        <button
-          onClick={handleNext}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#141517] dark:bg-[#BEF264] text-white dark:text-black hover:opacity-90 transition-opacity"
-        >
-          {currentIndex === sampleQuestions.length - 1 ? (
-            <>
-              Restart <RotateCcw className="w-3 h-3" />
-            </>
-          ) : (
-            <>
-              Next sample <ArrowRight className="w-3 h-3" />
-            </>
-          )}
-        </button>
+        {/* Category Pill */}
+        <div className="flex items-center gap-1.5 mb-3">
+          <span className="w-1.5 h-1.5 rounded-full bg-lime"></span>
+          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted">
+            {currentQ.category}
+          </span>
+        </div>
+
+        {/* Question Text */}
+        <h3 className="text-sm sm:text-base font-semibold text-primary leading-snug mb-5 min-h-[48px]">
+          {currentQ.question}
+        </h3>
+
+        {/* Options List */}
+        <div className="space-y-2 mb-4">
+          {currentQ.options.map((option, idx) => {
+            const letter = String.fromCharCode(65 + idx);
+            const isSelected = selectedOption === idx;
+            const isThisCorrect = idx === currentQ.correctIndex;
+
+            let btnClasses =
+              "w-full text-left px-3.5 py-3 rounded-xl border text-xs sm:text-sm font-medium flex items-center justify-between transition-all duration-150 ";
+
+            if (selectedOption === null) {
+              btnClasses +=
+                "bg-canvas/50 border-subtle hover:border-primary/80 hover:bg-canvas text-primary";
+            } else if (isThisCorrect) {
+              btnClasses +=
+                "bg-lime/25 border-lime text-primary font-semibold shadow-sm";
+            } else if (isSelected && !isThisCorrect) {
+              btnClasses +=
+                "bg-red-500/15 border-red-500 text-red-600 dark:text-red-400 font-semibold";
+            } else {
+              btnClasses +=
+                "bg-canvas/30 border-subtle/40 opacity-40 text-muted";
+            }
+
+            return (
+              <button
+                key={idx}
+                onClick={(e) => handleSelectOption(idx, e)}
+                disabled={selectedOption !== null}
+                className={btnClasses}
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`w-5 h-5 rounded-md text-[11px] flex items-center justify-center font-mono font-bold transition-colors ${
+                      isSelected
+                        ? isThisCorrect
+                          ? "bg-lime text-lime-dark font-black"
+                          : "bg-red-500 text-white"
+                        : isThisCorrect && selectedOption !== null
+                        ? "bg-lime text-lime-dark font-black"
+                        : "bg-surface border border-subtle text-muted"
+                    }`}
+                  >
+                    {letter}
+                  </span>
+                  <span>{option}</span>
+                </div>
+
+                {selectedOption !== null && isThisCorrect && (
+                  <CheckCircle2 className="w-4 h-4 text-lime shrink-0" />
+                )}
+                {isSelected && !isThisCorrect && (
+                  <XCircle className="w-4 h-4 text-red-500 shrink-0" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Explanation Banner (when answered) */}
+        {showExplanation && (
+          <div className="p-3.5 rounded-xl bg-canvas border border-subtle text-xs leading-relaxed space-y-1.5 mb-3 transition-all animate-fadeIn">
+            <div className="flex items-center justify-between">
+              <span
+                className={`font-mono font-bold text-[11px] uppercase tracking-wider ${
+                  isCorrect ? "text-primary" : "text-red-500"
+                }`}
+              >
+                {isCorrect ? "✓ Correct!" : "✗ Incorrect"}
+              </span>
+              <button
+                onClick={handleSkipOrNext}
+                className="text-primary font-bold hover:underline flex items-center gap-1 font-mono text-[11px]"
+              >
+                Next <ArrowRight className="w-3 h-3" />
+              </button>
+            </div>
+            <p className="text-muted text-[11px]">
+              {currentQ.explanation}
+            </p>
+          </div>
+        )}
+
+        {/* Bottom Status & Skip Action */}
+        <div className="flex items-center justify-between pt-2 border-t border-subtle text-[11px] text-muted">
+          <span>Every answer comes with an explanation</span>
+          <button
+            onClick={handleSkipOrNext}
+            className="font-medium text-primary hover:text-lime transition-colors flex items-center gap-1"
+          >
+            <span>Skip</span>
+            <span>→</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Difficulty Filter Pills under the card */}
+      <div className="flex items-center gap-2 mt-3 text-xs font-mono">
+        {(["Easy", "Moderate", "Difficult"] as const).map((diff) => (
+          <button
+            key={diff}
+            onClick={() => setActiveDifficultyFilter(diff)}
+            className={`px-3 py-1 rounded-full text-[11px] font-medium border transition-all ${
+              currentQ.difficulty === diff
+                ? "bg-elevated text-elevated border-elevated font-semibold shadow-sm"
+                : "bg-surface/80 border-subtle text-muted hover:border-primary"
+            }`}
+          >
+            {diff}
+          </button>
+        ))}
       </div>
     </div>
   );

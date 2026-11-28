@@ -1,253 +1,220 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import {
-  QuestionTelemetry,
-  RoutineBlock,
-  RescueLesson,
-  SubjectMastery,
-  TelemetryStatus,
+  SubjectArea,
+  StudentProfile,
+  RevisionTask,
+  TestSessionResult,
+  SlidesStudyPack,
 } from "@/types/nsct";
-import { mutateRoutine, generatePdfRescue } from "@/services/nsctApi";
-import { SYLLABUS_SUBJECTS } from "@/data/syllabus";
+import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
+import { generateRevisionPlan, generateSlidesStudyPack } from "@/services/nsctApi";
 
 interface PulseContextType {
-  studentName: string;
-  isStrugglingSimulated: boolean;
-  telemetryHistory: QuestionTelemetry[];
-  routine: RoutineBlock[];
-  aiLogs: string[];
-  activeRescueDrawer: RescueLesson | null;
-  subjectMasteries: SubjectMastery[];
-  toggleSimulateStruggling: () => void;
-  recordAttemptTelemetry: (t: QuestionTelemetry) => void;
-  openRescueDrawer: (topicId?: string) => Promise<void>;
-  closeRescueDrawer: () => void;
-  healBlock: (blockId: string) => void;
+  // Theme
+  isDarkMode: boolean;
+  toggleTheme: () => void;
+
+  // Student Auth
+  user: StudentProfile;
+  loginDemoStudent: () => void;
+  updateUser: (name: string, email: string) => void;
+
+  // Syllabus & Masteries
+  subjectAreas: SubjectArea[];
+  updateSubjectAccuracy: (subjectId: string, deltaCorrect: number, total: number) => void;
+
+  // Test History
+  testHistory: TestSessionResult[];
+  latestTestResult: TestSessionResult | null;
+  saveTestResult: (result: TestSessionResult) => void;
+
+  // AI Weak-Topic Revision Checklist
+  revisionTasks: RevisionTask[];
+  toggleRevisionTask: (taskId: string) => void;
+
+  // AI Lecture Slides Helper
+  activeStudyPack: SlidesStudyPack | null;
+  loadSlidesPack: (type?: "dbms" | "os") => Promise<void>;
+  isSlidesLoading: boolean;
+
+  // Sample Progress Action (For Evaluators/Judges)
+  sampleProgressLoaded: boolean;
+  loadSampleProgress: () => void;
 }
-
-const INITIAL_ROUTINE: RoutineBlock[] = [
-  {
-    id: "block-day-1",
-    dayNumber: 1,
-    dayName: "Day 1 (Today)",
-    title: "Relational Transactions & Index Tuning",
-    subject: "Databases",
-    type: "NORMAL",
-    durationMinutes: 25,
-    isCompleted: false,
-    isMutated: false,
-  },
-  {
-    id: "block-day-2",
-    dayNumber: 2,
-    dayName: "Day 2",
-    title: "Graph Traversals (BFS/DFS) & Invariants",
-    subject: "DSA",
-    type: "NORMAL",
-    durationMinutes: 30,
-    isCompleted: false,
-    isMutated: false,
-  },
-  {
-    id: "block-day-3",
-    dayNumber: 3,
-    dayName: "Day 3",
-    title: "Propositional Logic & Boundary Puzzles",
-    subject: "Problem Solving",
-    type: "NORMAL",
-    durationMinutes: 35,
-    isCompleted: false,
-    isMutated: false,
-  },
-  {
-    id: "block-day-4",
-    dayNumber: 4,
-    dayName: "Day 4",
-    title: "TCP/IP Handshake & Subnetting CIDR",
-    subject: "Networks & Cloud",
-    type: "NORMAL",
-    durationMinutes: 20,
-    isCompleted: false,
-    isMutated: false,
-  },
-  {
-    id: "block-day-5",
-    dayNumber: 5,
-    dayName: "Day 5",
-    title: "Memory Allocation & Pointer Safety",
-    subject: "Programming Fundamentals",
-    type: "NORMAL",
-    durationMinutes: 25,
-    isCompleted: false,
-    isMutated: false,
-  },
-  {
-    id: "block-day-6",
-    dayNumber: 6,
-    dayName: "Day 6",
-    title: "OWASP Top 10 & CSRF Mitigations",
-    subject: "Cybersecurity",
-    type: "NORMAL",
-    durationMinutes: 20,
-    isCompleted: false,
-    isMutated: false,
-  },
-  {
-    id: "block-day-7",
-    dayNumber: 7,
-    dayName: "Day 7",
-    title: "100-Question Weighted Mock Exam Simulation",
-    subject: "All Subjects",
-    type: "REFRESH",
-    durationMinutes: 100,
-    isCompleted: false,
-    isMutated: false,
-  },
-];
-
-const INITIAL_AI_LOGS = [
-  "[SYSTEM] NSCT Pulse Cognitive Engine v2.4 initialized. Telemetry polling at 60Hz.",
-  "[CALIBRATION] Baseline student cohort set to 'FAST / NUST / GIKI' benchmark tier.",
-  "[TELEMETRY] Nominal cognitive pace target: <= 20.0s per analytical item.",
-];
 
 const PulseContext = createContext<PulseContextType | undefined>(undefined);
 
-export function PulseProvider({ children }: { children: React.ReactNode }) {
-  const [studentName] = useState("Talha Rehman");
-  const [isStrugglingSimulated, setIsStrugglingSimulated] = useState(false);
-  const [routine, setRoutine] = useState<RoutineBlock[]>(INITIAL_ROUTINE);
-  const [telemetryHistory, setTelemetryHistory] = useState<QuestionTelemetry[]>([]);
-  const [aiLogs, setAiLogs] = useState<string[]>(INITIAL_AI_LOGS);
-  const [activeRescueDrawer, setActiveRescueDrawer] = useState<RescueLesson | null>(null);
+export function PulseProvider({ children }: { children: ReactNode }) {
+  // 1. Theme State
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
 
-  // Subject masteries mapped across 10 areas
-  const [subjectMasteries, setSubjectMasteries] = useState<SubjectMastery[]>(() => {
-    return SYLLABUS_SUBJECTS.map((s) => ({
-      subjectId: s.id,
-      subjectName: s.name,
-      code: s.code,
-      weightage: s.weightage,
-      completedCount: s.id === "databases" ? 18 : s.id === "problem-solving" ? 42 : 12,
-      totalCount: 100,
-      accuracy: s.id === "databases" ? 48 : s.id === "problem-solving" ? 82 : 70,
-      averagePaceSec: s.id === "databases" ? 38 : 16,
-      status: (s.id === "databases" ? "SHAKY_HIGH_RISK" : "MASTERED") as TelemetryStatus,
-      subTopics: s.topics.map((t, idx) => ({
-        id: t.id,
-        name: t.name,
-        accuracy: s.id === "databases" && idx < 2 ? 33 : 75,
-        completed: s.id === "databases" && idx < 2 ? 2 : 7,
-        total: 10,
-        isWeak: s.id === "databases" && idx < 2,
-      })),
-    }));
+  useEffect(() => {
+    // Check saved theme or system preference
+    const savedTheme = localStorage.getItem("nsct_theme");
+    if (savedTheme === "dark") {
+      setIsDarkMode(true);
+      document.documentElement.classList.add("dark");
+    } else if (savedTheme === "light") {
+      setIsDarkMode(false);
+      document.documentElement.classList.remove("dark");
+    } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      setIsDarkMode(true);
+      document.documentElement.classList.add("dark");
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    setIsDarkMode((prev) => {
+      const next = !prev;
+      if (next) {
+        document.documentElement.classList.add("dark");
+        localStorage.setItem("nsct_theme", "dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+        localStorage.setItem("nsct_theme", "light");
+      }
+      return next;
+    });
+  };
+
+  // 2. User State (Defaults to Active Demo Student)
+  const [user, setUser] = useState<StudentProfile>({
+    id: "usr-demo-01",
+    name: "Talha Rehman",
+    email: "talharehman2567@gmail.com",
+    role: "Student (HEC NSCT Candidate)",
+    campus: "FAST-NUCES / NUST",
   });
 
-  // Toggle "Simulate Struggling Student" feature
-  const toggleSimulateStruggling = async () => {
-    const nextState = !isStrugglingSimulated;
-    setIsStrugglingSimulated(nextState);
-
-    if (nextState) {
-      // Trigger AI Self-Healing mutation
-      const { mutatedRoutine, aiLogs: newLogs } = await mutateRoutine(
-        INITIAL_ROUTINE,
-        "db-transactions"
-      );
-      setRoutine(mutatedRoutine);
-      setAiLogs((prev) => [...prev, ...newLogs]);
-
-      // Update Databases subject mastery to Critical Weakness
-      setSubjectMasteries((prev) =>
-        prev.map((s) =>
-          s.subjectId === "databases"
-            ? {
-                ...s,
-                accuracy: 33,
-                averagePaceSec: 46,
-                status: "CRITICAL_WEAKNESS",
-              }
-            : s
-        )
-      );
-    } else {
-      // Revert to healthy normal routine
-      setRoutine(INITIAL_ROUTINE);
-      setAiLogs((prev) => [
-        ...prev,
-        `[${new Date().toLocaleTimeString()}] DEMO RESET: Telemetry reset to baseline healthy student session.`,
-      ]);
-      setSubjectMasteries((prev) =>
-        prev.map((s) =>
-          s.subjectId === "databases"
-            ? {
-                ...s,
-                accuracy: 68,
-                averagePaceSec: 18,
-                status: "MASTERED",
-              }
-            : s
-        )
-      );
-    }
+  const loginDemoStudent = () => {
+    const demoUser = {
+      id: "usr-demo-01",
+      name: "Talha Rehman",
+      email: "talharehman2567@gmail.com",
+      role: "Student (HEC NSCT Candidate)",
+      campus: "FAST-NUCES / NUST",
+    };
+    setUser(demoUser);
+    localStorage.setItem("nsct_user", JSON.stringify(demoUser));
+    loadSampleProgress();
   };
 
-  const recordAttemptTelemetry = (t: QuestionTelemetry) => {
-    setTelemetryHistory((prev) => [t, ...prev]);
-
-    // Check if user struggled (Hesitation + Incorrect)
-    if (t.isHesitated && !t.isCorrect) {
-      const log = `[${new Date().toLocaleTimeString()}] COGNITIVE ALERT: Hesitation detected on ${t.topicName} (${t.timeTakenSec}s taken vs ${t.benchmarkSec}s benchmark). Incorrect option marked.`;
-      setAiLogs((prev) => [...prev, log]);
-    }
+  const updateUser = (name: string, email: string) => {
+    setUser((prev) => ({ ...prev, name, email }));
   };
 
-  const openRescueDrawer = async (topicId = "db-transactions") => {
-    const lesson = await generatePdfRescue(topicId);
-    setActiveRescueDrawer(lesson);
-  };
+  // 3. Subject Areas
+  const [subjectAreas, setSubjectAreas] = useState<SubjectArea[]>(OFFICIAL_NSCT_SYLLABUS);
 
-  const closeRescueDrawer = () => {
-    setActiveRescueDrawer(null);
-  };
-
-  const healBlock = (blockId: string) => {
-    setRoutine((prev) =>
-      prev.map((b) =>
-        b.id === blockId
-          ? {
-              ...b,
-              type: "NORMAL",
-              isCompleted: true,
-              isMutated: false,
-              aiReason: "HEALED: 3/3 Repair MCQs answered within benchmark pace.",
-            }
-          : b
-      )
+  const updateSubjectAccuracy = (subjectId: string, deltaCorrect: number, total: number) => {
+    setSubjectAreas((prev) =>
+      prev.map((sub) => {
+        if (sub.id === subjectId) {
+          const currentCount = sub.completedCount || 0;
+          const currentAcc = sub.accuracy || 70;
+          const newCompleted = currentCount + total;
+          const newAcc = Math.round((currentAcc * currentCount + (deltaCorrect / total) * 100 * total) / newCompleted);
+          return {
+            ...sub,
+            completedCount: newCompleted,
+            accuracy: newAcc,
+          };
+        }
+        return sub;
+      })
     );
-    setAiLogs((prev) => [
-      ...prev,
-      `[${new Date().toLocaleTimeString()}] COGNITIVE HEALER: Rescue Block (${blockId}) verified and HEALED. Returning student to normal pacing.`,
-    ]);
+  };
+
+  // 4. Test History
+  const [testHistory, setTestHistory] = useState<TestSessionResult[]>([]);
+  const [latestTestResult, setLatestTestResult] = useState<TestSessionResult | null>(null);
+
+  const saveTestResult = (result: TestSessionResult) => {
+    setLatestTestResult(result);
+    setTestHistory((prev) => [result, ...prev]);
+    try {
+      localStorage.setItem("nsct_latest_test", JSON.stringify(result));
+    } catch {}
+  };
+
+  // 5. Revision Tasks
+  const [revisionTasks, setRevisionTasks] = useState<RevisionTask[]>([]);
+
+  useEffect(() => {
+    generateRevisionPlan().then(setRevisionTasks);
+  }, []);
+
+  const toggleRevisionTask = (taskId: string) => {
+    setRevisionTasks((prev) =>
+      prev.map((t) => (t.id === taskId ? { ...t, isCompleted: !t.isCompleted } : t))
+    );
+  };
+
+  // 6. AI Slides Study Pack
+  const [activeStudyPack, setActiveStudyPack] = useState<SlidesStudyPack | null>(null);
+  const [isSlidesLoading, setIsSlidesLoading] = useState<boolean>(false);
+
+  const loadSlidesPack = async (type: "dbms" | "os" = "dbms") => {
+    setIsSlidesLoading(true);
+    try {
+      const pack = await generateSlidesStudyPack(type);
+      setActiveStudyPack(pack);
+    } finally {
+      setIsSlidesLoading(false);
+    }
+  };
+
+  // 7. Sample Progress Loaded Flag & Trigger
+  const [sampleProgressLoaded, setSampleProgressLoaded] = useState(false);
+
+  const loadSampleProgress = () => {
+    setSampleProgressLoaded(true);
+    // Seed sample test result
+    const sampleResult: TestSessionResult = {
+      id: "sample-session-101",
+      timestamp: Date.now() - 3600 * 1000 * 2,
+      config: {
+        mode: "subject_specific",
+        subjectId: "databases",
+        difficulty: "Moderate",
+        questionCount: 10,
+      },
+      subjectName: "Databases",
+      questions: [],
+      results: {},
+      totalQuestions: 10,
+      correctCount: 6,
+      incorrectCount: 4,
+      accuracy: 60,
+      totalTimeSec: 420,
+      avgTimeSec: 42,
+    };
+    saveTestResult(sampleResult);
+    setTimeout(() => setSampleProgressLoaded(false), 3000);
   };
 
   return (
     <PulseContext.Provider
       value={{
-        studentName,
-        isStrugglingSimulated,
-        telemetryHistory,
-        routine,
-        aiLogs,
-        activeRescueDrawer,
-        subjectMasteries,
-        toggleSimulateStruggling,
-        recordAttemptTelemetry,
-        openRescueDrawer,
-        closeRescueDrawer,
-        healBlock,
+        isDarkMode,
+        toggleTheme,
+        user,
+        loginDemoStudent,
+        updateUser,
+        subjectAreas,
+        updateSubjectAccuracy,
+        testHistory,
+        latestTestResult,
+        saveTestResult,
+        revisionTasks,
+        toggleRevisionTask,
+        activeStudyPack,
+        loadSlidesPack,
+        isSlidesLoading,
+        sampleProgressLoaded,
+        loadSampleProgress,
       }}
     >
       {children}
