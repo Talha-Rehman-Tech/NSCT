@@ -65,13 +65,10 @@ export interface RevisionTask {
   reason?: string;
 }
 
-export interface SlidesStudyPack {
-  id: string;
-  title: string;
-  subjectId: string;
-  lectureTitle: string;
-  bulletSummary: string[];
-  practiceQuestions: Question[];
+export interface MistakeDryRunResult {
+  whyChosenOptionFailed: string;
+  dryRunSteps: string[];
+  shortcutTip: string;
 }
 
 export interface BattleRoom {
