@@ -2,105 +2,180 @@
 
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Layers, CheckCircle, Award, Activity } from "lucide-react";
+import { ArrowRight, BookOpen, Clock } from "lucide-react";
 import { TryOneNowWidget } from "./TryOneNowWidget";
-import { TOTAL_COMPETENCIES, TOTAL_EXAM_TOPICS } from "@/data/syllabus";
-import { animateHero } from "@/lib/animations";
+import { animateHero, animateFloating } from "@/lib/animations";
 
 export function Hero() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const bgCardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    return animateHero(containerRef);
+    const revertEntrance = animateHero(containerRef);
+    let floatTween: gsap.core.Tween | undefined;
+    if (bgCardRef.current) {
+      floatTween = animateFloating(bgCardRef.current);
+    }
+
+    return () => {
+      revertEntrance && revertEntrance();
+      floatTween && floatTween.kill();
+    };
   }, []);
 
   return (
-    <section ref={containerRef} className="relative pt-12 pb-20 md:pt-20 md:pb-28 overflow-hidden">
+    <section ref={containerRef} className="relative pt-10 pb-16 md:pt-16 md:pb-24 overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-          {/* Left Column: Headline, CTAs, Metrics */}
-          <div className="lg:col-span-7 space-y-8">
-            {/* Pill Tag */}
-            <div className="hero-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#E2DED5] dark:border-[#2D3035] bg-white dark:bg-[#161719] text-xs font-medium text-[#444] dark:text-[#A0A5B0] shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-[#84CC16] animate-pulse"></span>
-              <span className="font-mono font-semibold text-[#141517] dark:text-[#BEF264]">NSCT Pulse</span>
-              <span>•</span>
-              <span>Official Exam Telemetry & Weighted Blueprint</span>
+          
+          {/* Left Column: Headline, CTAs, Official Metrics */}
+          <div className="lg:col-span-7 space-y-7">
+            {/* Official Exam Pill Tag */}
+            <div className="hero-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-subtle bg-surface text-xs font-medium text-muted shadow-sm">
+              <span className="w-2 h-2 rounded-full bg-lime animate-pulse"></span>
+              <span className="font-mono font-bold tracking-wider uppercase text-primary">
+                HEC NATIONAL SKILL COMPETENCY TEST
+              </span>
             </div>
 
-            {/* Main Headline */}
+            {/* Main Title */}
             <div className="space-y-4">
-              <h1 className="hero-title text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#141517] dark:text-[#F2F4F7] leading-[1.08]">
+              <h1 className="hero-title text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-primary leading-[1.08]">
                 Prepare for the{" "}
                 <span className="marker-highlight">HEC NSCT</span>
               </h1>
-              <p className="hero-desc text-lg sm:text-xl text-[#555] dark:text-[#A0A5B0] max-w-xl leading-relaxed">
-                Subject-wise MCQs with explanations, and timed mocks weighted strictly like the official examination paper.
+              <p className="hero-desc text-base sm:text-lg text-muted max-w-xl leading-relaxed">
+                Subject-wise MCQs with explanations, and timed mocks weighted like the real paper.
               </p>
             </div>
 
             {/* Dual CTAs */}
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-4 pt-1">
               <Link
                 href="/practice"
-                className="hero-cta inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-[#141517] dark:bg-[#BEF264] text-white dark:text-black font-semibold text-sm hover:opacity-90 transition-all shadow-md group"
+                className="hero-cta inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-elevated text-elevated font-semibold text-sm hover:opacity-90 transition-all shadow-md group"
               >
                 <span>Start Practice</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </Link>
               <Link
                 href="/syllabus"
-                className="hero-cta inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white dark:bg-[#1A1C1F] border border-[#E5E1D7] dark:border-[#2D3035] text-[#141517] dark:text-[#F2F4F7] font-semibold text-sm hover:border-black dark:hover:border-white transition-all shadow-sm"
+                className="hero-cta inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-surface border border-subtle text-primary font-semibold text-sm hover:border-primary transition-all shadow-sm"
               >
-                <BookOpen className="w-4 h-4 text-[#777] dark:text-[#AAA]" />
+                <BookOpen className="w-4 h-4 text-muted" />
                 <span>View Syllabus</span>
               </Link>
             </div>
 
-            {/* Key Metrics Bar */}
-            <div className="pt-6 border-t border-[#E8E4DA] dark:border-[#24262A] grid grid-cols-2 sm:grid-cols-4 gap-6">
+            {/* 4 Official Metrics (10 competency areas, 149 official topics, 1,000 explained MCQs, 3 difficulty levels) */}
+            <div className="pt-6 border-t border-subtle grid grid-cols-2 sm:grid-cols-4 gap-6">
               <div className="hero-metric">
-                <div className="text-2xl sm:text-3xl font-black text-[#141517] dark:text-white font-mono">
-                  {TOTAL_COMPETENCIES}
+                <div className="text-3xl sm:text-4xl font-black text-primary font-mono tracking-tight">
+                  10
                 </div>
-                <div className="text-xs text-[#777] dark:text-[#999] font-medium mt-0.5">
-                  Competency areas
+                <div className="text-xs text-muted font-medium mt-0.5">
+                  competency areas
                 </div>
               </div>
 
               <div className="hero-metric">
-                <div className="text-2xl sm:text-3xl font-black text-[#141517] dark:text-white font-mono">
-                  {TOTAL_EXAM_TOPICS}
+                <div className="text-3xl sm:text-4xl font-black text-primary font-mono tracking-tight">
+                  149
                 </div>
-                <div className="text-xs text-[#777] dark:text-[#999] font-medium mt-0.5">
-                  Official topics
+                <div className="text-xs text-muted font-medium mt-0.5">
+                  official topics
                 </div>
               </div>
 
               <div className="hero-metric">
-                <div className="text-2xl sm:text-3xl font-black text-[#141517] dark:text-white font-mono">
+                <div className="text-3xl sm:text-4xl font-black text-primary font-mono tracking-tight">
                   1,000
                 </div>
-                <div className="text-xs text-[#777] dark:text-[#999] font-medium mt-0.5">
-                  Explained MCQs
+                <div className="text-xs text-muted font-medium mt-0.5">
+                  explained MCQs
                 </div>
               </div>
 
               <div className="hero-metric">
-                <div className="text-2xl sm:text-3xl font-black text-[#141517] dark:text-white font-mono">
+                <div className="text-3xl sm:text-4xl font-black text-primary font-mono tracking-tight">
                   3
                 </div>
-                <div className="text-xs text-[#777] dark:text-[#999] font-medium mt-0.5">
-                  Difficulty levels
+                <div className="text-xs text-muted font-medium mt-0.5">
+                  difficulty levels
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Live Try One Now Widget */}
-          <div className="hero-widget lg:col-span-5 flex justify-center lg:justify-end">
-            <TryOneNowWidget />
+          {/* Right Column: Layered Interactive Hero Widget matching Video */}
+          <div className="lg:col-span-5 relative flex flex-col items-center justify-center">
+            {/* Layer 1: Background Floating "Paper Weightage" Card */}
+            <div
+              ref={bgCardRef}
+              className="hero-bg-card absolute -top-8 -right-4 sm:-right-8 w-64 sm:w-72 bg-elevated text-elevated rounded-2xl p-4 sm:p-5 border border-subtle shadow-2xl z-0 pointer-events-none hidden sm:block opacity-95"
+            >
+              <div className="text-[10px] font-mono tracking-wider text-muted uppercase font-bold mb-3 flex items-center justify-between">
+                <span>PAPER WEIGHTAGE</span>
+              </div>
+              <div className="space-y-2 text-xs">
+                <div>
+                  <div className="flex justify-between text-[11px] mb-1 text-elevated">
+                    <span>Problem Solving</span>
+                    <span className="font-mono text-lime font-bold">20%</span>
+                  </div>
+                  <div className="h-1.5 w-full bg-canvas/30 rounded-full overflow-hidden">
+                    <div className="bg-lime h-full w-[20%] rounded-full" />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[11px] mb-1 text-elevated">
+                    <span>Programming Fu...</span>
+                    <span className="font-mono text-lime font-bold">10%</span>
+                  </div>
+                  <div className="h-1.5 w-full bg-canvas/30 rounded-full overflow-hidden">
+                    <div className="bg-lime h-full w-[10%] rounded-full" />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[11px] mb-1 text-elevated">
+                    <span>DSA</span>
+                    <span className="font-mono text-lime font-bold">10%</span>
+                  </div>
+                  <div className="h-1.5 w-full bg-canvas/30 rounded-full overflow-hidden">
+                    <div className="bg-lime h-full w-[10%] rounded-full" />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[11px] mb-1 text-elevated">
+                    <span>Software Engine...</span>
+                    <span className="font-mono text-lime font-bold">10%</span>
+                  </div>
+                  <div className="h-1.5 w-full bg-canvas/30 rounded-full overflow-hidden">
+                    <div className="bg-lime h-full w-[10%] rounded-full" />
+                  </div>
+                </div>
+
+                <div className="text-[10px] text-muted pt-1 font-mono">
+                  + 6 more areas
+                </div>
+              </div>
+
+              {/* Floating pill attached to the card */}
+              <div className="absolute -bottom-3 -right-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface border border-subtle shadow-md text-[11px] text-primary font-medium">
+                <Clock className="w-3 h-3 text-muted" />
+                <span>Timed weighted mocks</span>
+              </div>
+            </div>
+
+            {/* Layer 2: Foreground Interactive Try One Now Card */}
+            <div className="hero-quiz-card relative z-10 w-full flex justify-center">
+              <TryOneNowWidget />
+            </div>
           </div>
+
         </div>
       </div>
     </section>

@@ -17,7 +17,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col bg-[#F7F5EE] text-[#0D0F0C] antialiased">
+      <body className="min-h-screen flex flex-col bg-canvas text-primary antialiased">
         <PulseProvider>
           <Navbar />
           <main className="flex-1">{children}</main>

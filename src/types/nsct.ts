@@ -1,13 +1,27 @@
 export type Difficulty = "Easy" | "Moderate" | "Difficult";
 export type PracticeDifficulty = Difficulty | "Mixed";
 
-export type TelemetryStatus = 
-  | "MASTERED" 
-  | "SHAKY_HIGH_RISK" 
-  | "GUESSWORK" 
-  | "CRITICAL_WEAKNESS";
+export interface SubTopic {
+  id: string;
+  name: string;
+  questionCount?: number;
+  accuracy?: number;
+  completed?: number;
+  isWeak?: boolean;
+}
 
-export type RoutineBlockType = "NORMAL" | "RESCUE" | "REFRESH";
+export interface SubjectArea {
+  id: string;
+  code: string;
+  name: string;
+  weightage: number; // e.g. 20, 10, 5
+  description: string;
+  subTopics: SubTopic[];
+  accuracy?: number;
+  completedCount?: number;
+  totalCount?: number;
+  averagePaceSec?: number;
+}
 
 export interface Question {
   id: string;
@@ -20,7 +34,8 @@ export interface Question {
   codeSnippet?: string;
   options: string[];
   correctOptionIndex: number;
-  benchmarkSec: number; // e.g. 20s or 25s
+  targetSec: number; // default 60s
+  benchmarkSec?: number;
   explanation: {
     whyCorrect: string;
     whyIncorrect?: {
@@ -29,79 +44,79 @@ export interface Question {
   };
 }
 
-export interface QuestionTelemetry {
+export interface QuestionResult {
   questionId: string;
-  topicId: string;
-  topicName: string;
-  subjectId: string;
   selectedOptionIndex: number | null;
   isCorrect: boolean;
-  benchmarkSec: number;
-  timeTakenSec: number;
-  isHesitated: boolean; // true if timeTakenSec > benchmarkSec
-  status: TelemetryStatus;
+  timeSpentSec: number;
+  isSlow: boolean; // true if timeSpentSec > 60s
+  targetSec: number;
 }
 
-export interface SubjectMastery {
+export interface RevisionTask {
+  id: string;
+  day: string; // e.g. "Day 1", "Day 2"
   subjectId: string;
   subjectName: string;
-  code: string;
-  weightage: number; // percentage (e.g. 20, 10, 5)
-  completedCount: number;
-  totalCount: number;
-  accuracy: number;
-  averagePaceSec: number;
-  status: TelemetryStatus;
-  subTopics: {
-    id: string;
-    name: string;
-    accuracy: number;
-    completed: number;
-    total: number;
-    isWeak: boolean;
-  }[];
-}
-
-export interface RoutineBlock {
-  id: string;
-  dayNumber: number; // 1 to 7
-  dayName: string; // e.g. "Mon - Day 1"
-  title: string;
-  subject: string;
-  type: RoutineBlockType;
-  durationMinutes: number;
+  topic: string;
+  description: string;
+  questionCount: number;
   isCompleted: boolean;
-  isMutated: boolean; // Flagged true when AI dynamically altered schedule
-  aiReason?: string; // Reason log from cognitive healer
-  rescueTopicId?: string;
+  reason?: string;
 }
 
-export interface RescueLesson {
-  topicId: string;
-  topicName: string;
+export interface SlidesStudyPack {
+  id: string;
+  title: string;
+  subjectId: string;
+  lectureTitle: string;
+  bulletSummary: string[];
+  practiceQuestions: Question[];
+}
+
+export interface BattleRoom {
+  id: string;
+  code: string;
+  opponentName: string;
+  opponentAvatar: string;
+  opponentCampus: string;
+  isBot: boolean;
+  questions: Question[];
+  userCurrentIndex: number;
+  opponentCurrentIndex: number;
+  userScore: number;
+  opponentScore: number;
+  userAnswers: Record<string, { selected: number; isCorrect: boolean; timeSec: number }>;
+  opponentAnswers: Record<string, { selected: number; isCorrect: boolean; timeSec: number }>;
+  isFinished: boolean;
+}
+
+export interface PracticeConfig {
+  mode: "full_weighted" | "subject_specific";
+  subjectId: string | "all";
+  difficulty: PracticeDifficulty;
+  questionCount: 10 | 20 | 50 | 100;
+}
+
+export interface TestSessionResult {
+  id: string;
+  timestamp: number;
+  config: PracticeConfig;
   subjectName: string;
+  questions: Question[];
+  results: Record<string, QuestionResult>;
+  totalQuestions: number;
+  correctCount: number;
+  incorrectCount: number;
   accuracy: number;
-  triggerReason: string;
-  summaryBullets: string[];
-  repairQuestions: Question[];
+  totalTimeSec: number;
+  avgTimeSec: number;
 }
 
-export interface BattlePlayer {
+export interface StudentProfile {
   id: string;
   name: string;
-  campus: string;
-  avatarUrl?: string;
-  currentQuestionIndex: number;
-  score: number;
-  streak: number;
-  finished: boolean;
-}
-
-export interface BattleState {
-  roomCode: string;
-  active: boolean;
-  currentTurn: number;
-  totalQuestions: number;
-  userPlayer: BattlePlayer;
-  peerPlayer: BattlePlayer;
+  email: string;
+  role: string;
+  campus?: string;
 }
