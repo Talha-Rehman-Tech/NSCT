@@ -94,7 +94,7 @@ export default function ReviewPage() {
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href="/dashboard"
-                className="px-5 py-2.5 rounded-full bg-lime text-elevated font-black text-xs sm:text-sm hover:opacity-95 transition-opacity shadow-lime-glow flex items-center gap-1.5"
+                className="px-5 py-2.5 rounded-full bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-opacity shadow-lime-glow flex items-center gap-1.5"
               >
                 <LayoutDashboard className="w-4 h-4" />
                 <span>Go to Dashboard</span>
@@ -222,7 +222,7 @@ export default function ReviewPage() {
                         <span
                           className={`w-5 h-5 rounded-md text-[11px] font-mono font-bold flex items-center justify-center shrink-0 ${
                             isThisCorrect
-                              ? "bg-elevated text-lime dark:bg-lime dark:text-elevated"
+                              ? "bg-elevated text-lime dark:bg-lime dark:text-lime-dark"
                               : "bg-surface border border-subtle text-primary"
                           }`}
                         >
@@ -233,7 +233,7 @@ export default function ReviewPage() {
 
                       {/* Badges on right matching Video frame_025 */}
                       {isThisCorrect && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-elevated text-lime uppercase tracking-wider dark:bg-lime dark:text-elevated">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-elevated text-lime uppercase tracking-wider dark:bg-lime dark:text-lime-dark">
                           Correct answer
                         </span>
                       )}

@@ -81,9 +81,9 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href="/practice"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-lime text-elevated font-extrabold text-xs sm:text-sm hover:opacity-95 transition-opacity shadow-lime-glow"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-opacity shadow-lime-glow"
               >
-                <Zap className="w-4 h-4 fill-elevated" />
+                <Zap className="w-4 h-4 fill-lime-dark text-lime-dark" />
                 <span>Start Timed Mock Exam</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
@@ -367,7 +367,7 @@ export default function DashboardPage() {
               {/* Action Button */}
               <Link
                 href={`/quiz?subject=${activeSubject.id}`}
-                className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-lime text-elevated font-bold text-xs sm:text-sm hover:opacity-95 transition-opacity"
+                className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-opacity"
               >
                 <span>Practice Weak Subtopics →</span>
               </Link>

@@ -147,7 +147,7 @@ export function TenAreasSection() {
               <div className="pt-3 flex items-center gap-4">
                 <Link
                   href={`/practice?subject=${selectedSubject.id}`}
-                  className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-lime text-elevated font-bold text-sm hover:opacity-95 transition-all shadow-lime-glow group"
+                  className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-lime text-lime-dark font-black text-sm hover:opacity-95 transition-all shadow-lime-glow group"
                 >
                   <span>Practise {selectedSubject.name}</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />

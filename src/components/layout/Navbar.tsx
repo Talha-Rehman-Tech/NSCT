@@ -76,14 +76,14 @@ export function Navbar() {
             onClick={loadSampleProgress}
             className={`px-3.5 py-1.5 rounded-full text-xs font-mono font-bold transition-all flex items-center gap-1.5 border shadow-sm ${
               sampleProgressLoaded
-                ? "bg-lime text-elevated border-lime"
+                ? "bg-lime text-lime-dark border-lime"
                 : "bg-surface text-primary border-subtle hover:border-primary"
             }`}
             title="Seeds realistic student progress, weak SQL topics, and test attempts for evaluators"
           >
             {sampleProgressLoaded ? (
               <>
-                <CheckCircle2 className="w-3.5 h-3.5 text-elevated" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-lime-dark" />
                 <span>Progress Loaded!</span>
               </>
             ) : (
@@ -112,7 +112,7 @@ export function Navbar() {
             href="/dashboard"
             className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-subtle bg-surface hover:border-primary shadow-sm transition-all"
           >
-            <div className="w-6 h-6 rounded-full bg-lime text-elevated font-mono font-bold text-xs flex items-center justify-center">
+            <div className="w-6 h-6 rounded-full bg-lime text-lime-dark font-mono font-bold text-xs flex items-center justify-center">
               {user.name.charAt(0)}
             </div>
             <span className="text-xs font-bold text-primary block leading-tight">

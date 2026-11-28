@@ -153,9 +153,9 @@ export default function ArenaPage() {
 
             <button
               onClick={() => handleStartMatch(true)}
-              className="w-full py-3.5 rounded-2xl bg-lime text-elevated font-extrabold text-xs sm:text-sm hover:opacity-95 transition-opacity shadow-lime-glow flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-2xl bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-opacity shadow-lime-glow flex items-center justify-center gap-2"
             >
-              <Zap className="w-4 h-4 fill-elevated" />
+              <Zap className="w-4 h-4 fill-lime-dark text-lime-dark" />
               <span>Instant Match vs. Campus Bot</span>
             </button>
           </div>
@@ -311,7 +311,7 @@ export default function ArenaPage() {
             <div className="pt-4 flex items-center justify-center gap-3">
               <button
                 onClick={() => handleStartMatch(true)}
-                className="px-5 py-2.5 rounded-full bg-lime text-elevated font-extrabold text-xs sm:text-sm hover:opacity-95 transition-opacity"
+                className="px-5 py-2.5 rounded-full bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-opacity"
               >
                 Play Another Sprint
               </button>

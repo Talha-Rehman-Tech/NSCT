@@ -37,7 +37,7 @@ export default function AccountPage() {
       {/* User Header Card matching mockup #1 */}
       <div className="p-6 rounded-3xl bg-surface border border-subtle shadow-editorial flex items-center justify-between flex-wrap gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-full bg-lime text-elevated font-black text-lg flex items-center justify-center">
+          <div className="w-12 h-12 rounded-full bg-lime text-lime-dark font-black text-lg flex items-center justify-center">
             {user.name.charAt(0)}
           </div>
           <div>

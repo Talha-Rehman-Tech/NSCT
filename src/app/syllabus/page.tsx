@@ -165,7 +165,7 @@ export default function SyllabusPage() {
                           <span className="font-medium text-primary">{topic.name}</span>
                         </div>
                         {topic.isWeak && (
-                          <span className="text-[9px] font-mono font-bold text-red-500 bg-red-100 px-1.5 py-0.5 rounded">
+                          <span className="text-[9px] font-mono font-bold text-red-600 dark:text-red-400 bg-red-500/15 border border-red-500/30 px-1.5 py-0.5 rounded">
                             WEAK
                           </span>
                         )}

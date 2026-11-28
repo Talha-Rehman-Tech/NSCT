@@ -276,7 +276,7 @@ function QuizArenaContent() {
                       <span
                         className={`w-6 h-6 rounded-lg font-mono font-bold text-xs flex items-center justify-center shrink-0 transition-colors ${
                           isSelected
-                            ? "bg-elevated text-lime dark:bg-lime dark:text-elevated"
+                            ? "bg-elevated text-lime dark:bg-lime dark:text-lime-dark"
                             : "bg-canvas border border-subtle text-primary"
                         }`}
                       >
@@ -287,7 +287,7 @@ function QuizArenaContent() {
 
                     {/* Checkmark icon pill on the right when selected */}
                     {isSelected && (
-                      <span className="w-5 h-5 rounded-full bg-elevated text-lime flex items-center justify-center shrink-0 dark:bg-lime dark:text-elevated">
+                      <span className="w-5 h-5 rounded-full bg-elevated text-lime flex items-center justify-center shrink-0 dark:bg-lime dark:text-lime-dark">
                         <Check className="w-3.5 h-3.5 stroke-[3]" />
                       </span>
                     )}
@@ -375,7 +375,7 @@ function QuizArenaContent() {
                     "bg-elevated text-elevated border-elevated shadow-md ring-2 ring-lime";
                 } else if (isAnswered) {
                   btnStyle +=
-                    "bg-lime text-elevated border-lime font-black shadow-sm";
+                    "bg-lime text-lime-dark border-lime font-black shadow-sm";
                 } else {
                   btnStyle +=
                     "bg-surface border-subtle text-primary hover:border-primary hover:bg-canvas/50";

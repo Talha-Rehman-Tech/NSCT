@@ -112,7 +112,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={handleDemoBypass}
-              className="w-full py-3 px-4 rounded-xl bg-lime text-elevated font-extrabold text-xs sm:text-sm hover:opacity-95 transition-all shadow-lime-glow flex items-center justify-center gap-2"
+              className="w-full py-3 px-4 rounded-xl bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-all shadow-lime-glow flex items-center justify-center gap-2"
             >
               <span>Continue as Demo Student (Instant Access)</span>
               <ArrowRight className="w-4 h-4" />

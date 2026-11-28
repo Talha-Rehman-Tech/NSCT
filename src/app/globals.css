@@ -49,6 +49,11 @@ body {
   line-height: 1.15;
 }
 
+/* Contrast text for Electric Lime backgrounds in both light & dark mode */
+.text-lime-dark {
+  color: #0D0F0C !important;
+}
+
 /* Marquee animation */
 @keyframes marquee {
   0% { transform: translateX(0%); }

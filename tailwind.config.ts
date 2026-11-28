@@ -28,6 +28,7 @@ const config: Config = {
           DEFAULT: "var(--accent-lime)",
           hover: "#B6E624",
           soft: "rgba(198, 244, 50, 0.15)",
+          dark: "#0D0F0C",
         },
         alert: {
           amber: "var(--alert-amber)",

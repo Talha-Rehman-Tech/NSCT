@@ -178,8 +178,8 @@ export function ValueCards() {
 
           <div className="pt-6">
             <div className="p-3.5 rounded-2xl bg-canvas border border-subtle flex items-start gap-2.5 shadow-sm">
-              <div className="w-5 h-5 rounded-full bg-lime text-elevated flex items-center justify-center shrink-0 mt-0.5">
-                <CheckCircle2 className="w-3.5 h-3.5" />
+              <div className="w-5 h-5 rounded-full bg-lime text-lime-dark flex items-center justify-center shrink-0 mt-0.5">
+                <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" />
               </div>
               <p className="text-xs text-primary leading-relaxed">
                 A hash set checks membership in O(1) average time. A sorted array needs O(log n) with binary search; a linked list and a stack need O(n).

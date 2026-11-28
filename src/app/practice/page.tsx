@@ -114,7 +114,7 @@ export default function PracticeBuilderPage() {
                       <span
                         className={`w-6 h-6 rounded-lg font-mono text-[10px] font-bold flex items-center justify-center shrink-0 ${
                           isSelected
-                            ? "bg-lime text-elevated"
+                            ? "bg-lime text-lime-dark"
                             : "bg-surface text-primary border border-subtle"
                         }`}
                       >
@@ -274,7 +274,7 @@ export default function PracticeBuilderPage() {
             {/* Big Electric Lime CTA Button matching Video */}
             <button
               onClick={handleStartPractice}
-              className="w-full inline-flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-lime text-elevated font-black text-sm hover:opacity-95 hover:scale-[1.02] transition-all shadow-lime-glow group"
+              className="w-full inline-flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-lime text-lime-dark font-black text-sm hover:opacity-95 hover:scale-[1.02] transition-all shadow-lime-glow group"
             >
               <span>Start practice →</span>
             </button>

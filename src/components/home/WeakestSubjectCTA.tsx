@@ -23,7 +23,7 @@ export function WeakestSubjectCTA() {
         <div className="z-10 shrink-0">
           <Link
             href="/practice"
-            className="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-lime text-elevated font-extrabold text-sm hover:opacity-95 hover:scale-105 transition-all shadow-lime-glow group"
+            className="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-lime text-lime-dark font-black text-sm hover:opacity-95 hover:scale-105 transition-all shadow-lime-glow group"
           >
             <span>Start Practice</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

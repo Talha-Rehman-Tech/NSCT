@@ -142,10 +142,10 @@ export function TryOneNowWidget() {
                     className={`w-5 h-5 rounded-md text-[11px] flex items-center justify-center font-mono font-bold transition-colors ${
                       isSelected
                         ? isThisCorrect
-                          ? "bg-lime text-elevated"
+                          ? "bg-lime text-lime-dark font-black"
                           : "bg-red-500 text-white"
                         : isThisCorrect && selectedOption !== null
-                        ? "bg-lime text-elevated"
+                        ? "bg-lime text-lime-dark font-black"
                         : "bg-surface border border-subtle text-muted"
                     }`}
                   >
