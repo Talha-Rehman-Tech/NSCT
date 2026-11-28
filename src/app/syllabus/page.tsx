@@ -2,13 +2,43 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Search, ArrowRight, BookOpen, Layers } from "lucide-react";
+import { Search, ArrowRight, BookOpen, Layers, Sparkles, HelpCircle } from "lucide-react";
 import { OFFICIAL_NSCT_SYLLABUS, TOTAL_OFFICIAL_COMPETENCIES, TOTAL_OFFICIAL_TOPICS } from "@/data/nsctSyllabus";
+import TopicLessonDrawer from "@/components/syllabus/TopicLessonDrawer";
 
 export default function SyllabusPage() {
   const [activeSubjectId, setActiveSubjectId] = useState<string>("prog-fund");
   const [searchQuery, setSearchQuery] = useState("");
   const isUserClickingRef = useRef(false);
+
+  // Lesson Drawer State
+  const [drawerState, setDrawerState] = useState<{
+    isOpen: boolean;
+    topicId: string | null;
+    topicTitle: string | null;
+    areaId?: string;
+    areaName?: string;
+    areaWeightage?: number;
+  }>({
+    isOpen: false,
+    topicId: null,
+    topicTitle: null,
+  });
+
+  const openLesson = (topicId: string, topicName: string, sub: (typeof OFFICIAL_NSCT_SYLLABUS)[0]) => {
+    setDrawerState({
+      isOpen: true,
+      topicId,
+      topicTitle: topicName,
+      areaId: sub.id,
+      areaName: sub.name,
+      areaWeightage: sub.weightage,
+    });
+  };
+
+  const closeLesson = () => {
+    setDrawerState((prev) => ({ ...prev, isOpen: false }));
+  };
 
   // Set up intersection observer to highlight current card in sidebar & visual bar as user scrolls
   useEffect(() => {
@@ -266,6 +296,15 @@ export default function SyllabusPage() {
             />
           </div>
 
+          {/* Topic Click Hint Pill */}
+          <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-canvas/80 border border-subtle text-xs text-muted">
+            <Sparkles className="w-3.5 h-3.5 text-lime shrink-0" />
+            <span>
+              <strong className="text-primary font-bold">Interactive Lesson Modules: </strong>
+              Click on any of the 149 topic bullet items below to study its key concepts, code example, and test yourself on 2 diagnostic practice MCQs.
+            </span>
+          </div>
+
           {/* 10 Subject Cards List matching Screenshot 23827801 */}
           <div className="space-y-8">
             {filteredSubjects.map((sub) => {
@@ -292,7 +331,7 @@ export default function SyllabusPage() {
                         </h2>
                       </div>
                       <p className="text-xs sm:text-sm text-muted">
-                        {sub.subTopics.length} topics • Share of the paper: {sub.weightage}% • Untimed practice available
+                        {sub.subTopics.length} topics • Share of the paper: {sub.weightage}% • Click any topic to study lesson
                       </p>
                     </div>
 
@@ -308,47 +347,64 @@ export default function SyllabusPage() {
                   {/* Horizontal Divider */}
                   <div className="border-b border-subtle/70" />
 
-                  {/* Two-Column Bulleted Topic List matching Screenshot */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5 text-xs sm:text-sm">
+                  {/* Two-Column Bulleted Topic List with Clickable Lessons */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-xs sm:text-sm">
                     {/* Left Column */}
-                    <div className="space-y-2.5">
+                    <div className="space-y-1">
                       {col1.map((topic) => (
-                        <div
+                        <button
                           key={topic.id}
-                          className="flex items-start gap-2.5 text-muted hover:text-primary transition-colors group"
+                          type="button"
+                          onClick={() => openLesson(topic.id, topic.name, sub)}
+                          className="w-full text-left flex items-start gap-2.5 text-muted hover:text-primary transition-all group py-1.5 px-2 rounded-xl hover:bg-canvas cursor-pointer"
+                          title="Click to view learning module and practice questions"
                         >
-                          <span className="text-lime font-bold text-base leading-none select-none mt-0.5">•</span>
-                          <span className="flex-1 font-medium">{topic.name}</span>
+                          <span className="text-lime font-bold text-base leading-none select-none mt-0.5 group-hover:scale-125 transition-transform shrink-0">
+                            •
+                          </span>
+                          <span className="flex-1 font-medium group-hover:underline underline-offset-2">
+                            {topic.name}
+                          </span>
                           {topic.isWeak && (
                             <span className="text-[9px] font-mono font-bold text-red-500 bg-red-500/10 px-1.5 py-0.5 rounded shrink-0">
                               WEAK
                             </span>
                           )}
-                        </div>
+                        </button>
                       ))}
                     </div>
 
                     {/* Right Column */}
-                    <div className="space-y-2.5">
+                    <div className="space-y-1">
                       {col2.map((topic) => (
-                        <div
+                        <button
                           key={topic.id}
-                          className="flex items-start gap-2.5 text-muted hover:text-primary transition-colors group"
+                          type="button"
+                          onClick={() => openLesson(topic.id, topic.name, sub)}
+                          className="w-full text-left flex items-start gap-2.5 text-muted hover:text-primary transition-all group py-1.5 px-2 rounded-xl hover:bg-canvas cursor-pointer"
+                          title="Click to view learning module and practice questions"
                         >
-                          <span className="text-lime font-bold text-base leading-none select-none mt-0.5">•</span>
-                          <span className="flex-1 font-medium">{topic.name}</span>
+                          <span className="text-lime font-bold text-base leading-none select-none mt-0.5 group-hover:scale-125 transition-transform shrink-0">
+                            •
+                          </span>
+                          <span className="flex-1 font-medium group-hover:underline underline-offset-2">
+                            {topic.name}
+                          </span>
                           {topic.isWeak && (
                             <span className="text-[9px] font-mono font-bold text-red-500 bg-red-500/10 px-1.5 py-0.5 rounded shrink-0">
                               WEAK
                             </span>
                           )}
-                        </div>
+                        </button>
                       ))}
                     </div>
                   </div>
 
-                  {/* Card Bottom Link matching Screenshot */}
-                  <div className="pt-2 flex justify-end">
+                  {/* Card Bottom Link */}
+                  <div className="pt-2 flex items-center justify-between">
+                    <span className="text-[11px] font-mono text-muted">
+                      Official HEC Blueprint Area
+                    </span>
                     <Link
                       href={`/practice?subject=${sub.id}`}
                       className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-primary hover:text-lime transition-colors group"
@@ -363,6 +419,17 @@ export default function SyllabusPage() {
           </div>
         </main>
       </div>
+
+      {/* Interactive Topic Lesson Drawer */}
+      <TopicLessonDrawer
+        isOpen={drawerState.isOpen}
+        onClose={closeLesson}
+        topicId={drawerState.topicId}
+        topicTitle={drawerState.topicTitle}
+        areaId={drawerState.areaId}
+        areaName={drawerState.areaName}
+        areaWeightage={drawerState.areaWeightage}
+      />
 
     </div>
   );
