@@ -1,83 +1,73 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Search, ChevronDown, ChevronUp, ArrowRight, BookOpen } from "lucide-react";
+import { Search, ArrowRight, BookOpen, Layers } from "lucide-react";
 import { OFFICIAL_NSCT_SYLLABUS, TOTAL_OFFICIAL_COMPETENCIES, TOTAL_OFFICIAL_TOPICS } from "@/data/nsctSyllabus";
-import { setupCardTilt, animateSubjectTransition } from "@/lib/animations";
-
-// Exact visual sequence shown in Screenshot 3 (233259):
-// 10%, 10%, 10%, 10%, 5%, 10%, 10%, 10%, 5%, 20%
-const SYLLABUS_VISUAL_IDS = [
-  "prog-fund",       // 10%
-  "dsa",             // 10%
-  "software-eng",    // 10%
-  "databases",       // 10%
-  "os",              // 5%
-  "networks-cloud",  // 10%
-  "web-dev",         // 10%
-  "ai-data",         // 10%
-  "cybersecurity",   // 5%
-  "problem-solving", // 20%
-];
 
 export default function SyllabusPage() {
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string>("databases");
+  const [activeSubjectId, setActiveSubjectId] = useState<string>("prog-fund");
   const [searchQuery, setSearchQuery] = useState("");
-  const [expandedSubjects, setExpandedSubjects] = useState<Record<string, boolean>>(
-    OFFICIAL_NSCT_SYLLABUS.reduce((acc, s) => ({ ...acc, [s.id]: true }), {})
-  );
+  const isUserClickingRef = useRef(false);
 
-  const detailCardRef = useRef<HTMLDivElement>(null);
-
-  // Ordered visual areas for the 10-block proportional bar
-  const visualAreas = SYLLABUS_VISUAL_IDS.map(
-    (id) => OFFICIAL_NSCT_SYLLABUS.find((s) => s.id === id)!
-  );
-
-  const selectedSubject =
-    OFFICIAL_NSCT_SYLLABUS.find((s) => s.id === selectedSubjectId) || visualAreas[3];
-
+  // Set up intersection observer to highlight current card in sidebar & visual bar as user scrolls
   useEffect(() => {
-    let cleanup: (() => void) | undefined;
-    if (detailCardRef.current) {
-      cleanup = setupCardTilt(detailCardRef.current);
-    }
-    return () => {
-      cleanup && cleanup();
+    const handleScroll = () => {
+      if (isUserClickingRef.current) return;
+
+      const cardElements = OFFICIAL_NSCT_SYLLABUS.map((sub) => ({
+        id: sub.id,
+        el: document.getElementById(sub.id),
+      })).filter((item) => item.el !== null);
+
+      const scrollPosition = window.scrollY + 180;
+
+      for (let i = cardElements.length - 1; i >= 0; i--) {
+        const item = cardElements[i];
+        if (item.el && item.el.offsetTop <= scrollPosition) {
+          setActiveSubjectId(item.id);
+          break;
+        }
+      }
     };
-  }, [selectedSubjectId]);
 
-  const handleSelectArea = (id: string) => {
-    setSelectedSubjectId(id);
-    if (detailCardRef.current) {
-      animateSubjectTransition(detailCardRef.current);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const scrollToSubject = (id: string) => {
+    isUserClickingRef.current = true;
+    setActiveSubjectId(id);
+
+    const el = document.getElementById(id);
+    if (el) {
+      const topOffset = el.getBoundingClientRect().top + window.scrollY - 90;
+      window.scrollTo({
+        top: topOffset,
+        behavior: "smooth",
+      });
     }
+
+    setTimeout(() => {
+      isUserClickingRef.current = false;
+    }, 800);
   };
 
-  const toggleSubject = (id: string) => {
-    setExpandedSubjects((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  };
-
-  const expandAll = () => {
-    setExpandedSubjects(
-      OFFICIAL_NSCT_SYLLABUS.reduce((acc, s) => ({ ...acc, [s.id]: true }), {})
-    );
-  };
-
-  const collapseAll = () => {
-    setExpandedSubjects({});
+  const scrollToAll = () => {
+    setActiveSubjectId("all");
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
   };
 
   // Filter based on search query
   const filteredSubjects = OFFICIAL_NSCT_SYLLABUS.map((sub) => {
     if (!searchQuery.trim()) return sub;
-    const matchesSubjectName = sub.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const q = searchQuery.toLowerCase();
+    const matchesSubjectName = sub.name.toLowerCase().includes(q);
     const matchedTopics = sub.subTopics.filter((t) =>
-      t.name.toLowerCase().includes(searchQuery.toLowerCase())
+      t.name.toLowerCase().includes(q)
     );
     if (matchesSubjectName || matchedTopics.length > 0) {
       return {
@@ -89,9 +79,9 @@ export default function SyllabusPage() {
   }).filter(Boolean) as typeof OFFICIAL_NSCT_SYLLABUS;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
       
-      {/* 1. Header Section matching Screenshot 233259 */}
+      {/* 1. Header Section matching Reference Screenshot */}
       <div className="space-y-3">
         {/* Badge: ⬭ THE SYLLABUS */}
         <div className="inline-flex items-center gap-2 text-xs font-mono font-bold tracking-wider uppercase text-muted">
@@ -106,7 +96,7 @@ export default function SyllabusPage() {
 
         {/* Subtitle */}
         <p className="text-base sm:text-lg text-muted max-w-2xl leading-relaxed">
-          10 competency areas, 149 topics, with each area’s share of the paper.
+          {TOTAL_OFFICIAL_COMPETENCIES} competency areas, {TOTAL_OFFICIAL_TOPICS} topics, with each area’s share of the paper.
         </p>
 
         {/* Footnote with link */}
@@ -127,17 +117,17 @@ export default function SyllabusPage() {
         <div className="w-full border-b border-subtle/80 pt-2" />
       </div>
 
-      {/* 2. 10-Block Proportional Visual Weightage Bar (Exact match to Screenshot 233259) */}
+      {/* 2. 10-Block Proportional Visual Weightage Bar */}
       <div className="space-y-2.5">
         <div className="w-full flex items-stretch gap-1.5 sm:gap-2.5 h-16 sm:h-20 select-none">
-          {visualAreas.map((area) => {
-            const isSelected = area.id === selectedSubjectId;
+          {OFFICIAL_NSCT_SYLLABUS.map((area) => {
+            const isSelected = area.id === activeSubjectId;
 
             return (
               <button
                 key={area.id}
                 type="button"
-                onClick={() => handleSelectArea(area.id)}
+                onClick={() => scrollToSubject(area.id)}
                 style={{ flex: `${area.weightage} 1 0%` }}
                 className={`rounded-xl sm:rounded-2xl border transition-all duration-200 flex flex-col justify-between p-2 sm:p-2.5 relative overflow-hidden group text-left ${
                   isSelected
@@ -168,193 +158,169 @@ export default function SyllabusPage() {
           })}
         </div>
 
-        {/* Caption matching Screenshot 233259 */}
+        {/* Caption */}
         <p className="text-xs text-muted font-sans">
           Each block is one area, sized by its share of the paper.
         </p>
       </div>
 
-      {/* 3. Featured Obsidian Detail Card matching Screenshot Image 1 */}
-      <div className="max-w-xl mx-auto w-full pt-2">
-        <div
-          ref={detailCardRef}
-          className="bg-elevated text-elevated rounded-3xl p-6 sm:p-8 border border-subtle/50 shadow-2xl relative overflow-hidden space-y-6 interactive-card card-spotlight"
-        >
-          {/* Subtle lime glow in background */}
-          <div className="absolute -top-16 -right-16 w-52 h-52 bg-lime/10 rounded-full blur-3xl pointer-events-none" />
-
-          {/* Top Row: OFFICIAL HEC AREA + Area Name + Accuracy Badge */}
-          <div className="flex items-start justify-between gap-4 relative z-10">
-            <div>
-              <div className="text-[10px] font-mono tracking-wider text-muted uppercase font-bold">
-                OFFICIAL HEC AREA
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black !text-[#F7F5EE] tracking-tight mt-1">
-                {selectedSubject.name}
-              </h2>
-            </div>
-            <div className="text-3xl sm:text-4xl font-black font-mono text-lime shrink-0">
-              {selectedSubject.accuracy || 57}%
-            </div>
-          </div>
-
-          {/* 3 Pill Stat Boxes matching Image 1 */}
-          <div className="grid grid-cols-3 gap-2.5 text-center relative z-10">
-            <div className="py-2.5 px-3 rounded-2xl bg-canvas/10 border border-subtle/30">
-              <div className="text-muted text-[10px] font-sans font-medium">Weightage</div>
-              <div className="font-mono font-bold !text-[#F7F5EE] text-sm mt-0.5">
-                {selectedSubject.weightage}%
-              </div>
+      {/* 3. Main Two-Column Layout (Sticky Left Sidebar + Stacked Right Cards) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start pt-4">
+        
+        {/* Left Column: Sticky Table of Contents Sidebar */}
+        <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-24 space-y-4">
+          <div className="bg-surface rounded-3xl p-5 sm:p-6 border border-subtle shadow-editorial space-y-3">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-muted font-bold px-2 flex items-center justify-between">
+              <span>AREAS</span>
+              <span className="text-[10px] bg-canvas border border-subtle px-1.5 py-0.5 rounded text-primary">
+                10 Total
+              </span>
             </div>
 
-            <div className="py-2.5 px-3 rounded-2xl bg-canvas/10 border border-subtle/30">
-              <div className="text-muted text-[10px] font-sans font-medium">Avg Pace</div>
-              <div className="font-mono font-bold !text-[#F7F5EE] text-sm mt-0.5">
-                {selectedSubject.averagePaceSec || 58}s
-              </div>
-            </div>
-
-            <div className="py-2.5 px-3 rounded-2xl bg-canvas/10 border border-subtle/30">
-              <div className="text-muted text-[10px] font-sans font-medium">Subtopics</div>
-              <div className="font-mono font-bold text-lime text-sm mt-0.5">
-                {selectedSubject.subTopics.length}
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-subtle/30 -mx-6 sm:-mx-8 relative z-10" />
-
-          {/* Subtopics List Section matching Image 1 */}
-          <div className="space-y-3 relative z-10">
-            <div className="text-[10px] font-mono tracking-wider text-muted uppercase font-bold">
-              SUB-TOPICS IN {selectedSubject.name.toUpperCase()}
-            </div>
-
-            <div className="max-h-56 overflow-y-auto pr-2 space-y-2.5 obsidian-scrollbar">
-              {selectedSubject.subTopics.map((topic) => (
-                <div
-                  key={topic.id}
-                  className="flex items-center justify-between text-xs py-1.5 border-b border-subtle/20"
-                >
-                  <span className="text-muted truncate max-w-[240px] sm:max-w-xs font-medium">
-                    {topic.name}
-                  </span>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    {topic.isWeak && (
-                      <span className="text-[9px] font-mono font-bold text-red-400 bg-red-950/80 border border-red-500/30 px-1.5 py-0.5 rounded">
-                        WEAK
-                      </span>
-                    )}
-                    <span className="font-mono text-muted text-xs">
-                      {topic.accuracy || 60}%
-                    </span>
-                  </div>
+            <nav className="space-y-1 text-xs sm:text-sm font-medium">
+              {/* "All areas" Item */}
+              <button
+                type="button"
+                onClick={scrollToAll}
+                className={`w-full text-left px-3 py-2 rounded-xl transition-all flex items-center justify-between group ${
+                  activeSubjectId === "all"
+                    ? "bg-lime text-lime-dark font-bold shadow-sm"
+                    : "text-muted hover:text-primary hover:bg-canvas"
+                }`}
+              >
+                <div className="flex items-center gap-2 truncate">
+                  <span className={`w-1.5 h-1.5 rounded-full ${activeSubjectId === "all" ? "bg-lime-dark" : "bg-muted"}`} />
+                  <span className="truncate">All areas</span>
                 </div>
-              ))}
-            </div>
+                <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                  activeSubjectId === "all" ? "bg-lime-dark text-lime" : "bg-canvas text-muted group-hover:text-primary"
+                }`}>
+                  {TOTAL_OFFICIAL_TOPICS}
+                </span>
+              </button>
+
+              {/* 10 Subject Items */}
+              {OFFICIAL_NSCT_SYLLABUS.map((sub) => {
+                const isActive = activeSubjectId === sub.id;
+
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => scrollToSubject(sub.id)}
+                    className={`w-full text-left px-3 py-2 rounded-xl transition-all flex items-center justify-between group ${
+                      isActive
+                        ? "bg-elevated !text-[#F7F5EE] font-bold shadow-sm"
+                        : "text-muted hover:text-primary hover:bg-canvas"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 truncate pr-2">
+                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isActive ? "bg-lime" : "bg-muted/60"}`} />
+                      <span className="truncate">{sub.name}</span>
+                    </div>
+
+                    <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                      isActive
+                        ? "bg-canvas/20 !text-lime"
+                        : "bg-canvas text-muted group-hover:text-primary"
+                    }`}>
+                      {sub.subTopics.length}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
           </div>
 
-          {/* Big Electric Lime Button matching Image 1 */}
-          <Link
-            href={`/practice?subject=${selectedSubject.id}`}
-            className="w-full py-4 rounded-2xl bg-lime text-lime-dark font-black text-sm hover:opacity-95 transition-all shadow-lime-glow flex items-center justify-center gap-2 group relative z-10"
-          >
-            <span>Practice Weak Subtopics</span>
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-          </Link>
-        </div>
-      </div>
+          {/* Quick Practice CTA in Sidebar */}
+          <div className="bg-canvas/70 rounded-2xl p-4 border border-subtle text-xs space-y-2">
+            <div className="font-bold text-primary flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-lime animate-pulse" />
+              <span>Weighted Mock Exam</span>
+            </div>
+            <p className="text-muted text-[11px] leading-relaxed">
+              Test all 10 areas proportionally in a timed 100-mark mock exam.
+            </p>
+            <Link
+              href="/practice"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:text-lime pt-1 transition-colors group"
+            >
+              <span>Build Practice Set</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </Link>
+          </div>
+        </aside>
 
-      {/* 4. Complete Curriculum Explorer with Live Search */}
-      <div className="space-y-6 pt-6">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-subtle pt-8">
-          <div className="relative w-full sm:w-96">
-            <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+        {/* Right Column: Stacked Subject Cards */}
+        <main className="lg:col-span-8 xl:col-span-9 space-y-8">
+          
+          {/* Live Search Bar */}
+          <div className="relative w-full">
+            <Search className="w-4 h-4 text-muted absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search topics (e.g. Hash tables, ACID, OWASP, Pointers)..."
+              placeholder="Search through 149 topics (e.g. Big-O, Joins, Deadlocks, OWASP, Pointers)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-full bg-surface border border-subtle text-sm text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-lime"
+              className="w-full pl-11 pr-4 py-3 rounded-2xl bg-surface border border-subtle text-sm text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-lime shadow-sm transition-all"
             />
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-auto text-xs font-medium">
-            <button
-              onClick={expandAll}
-              className="px-3 py-1.5 rounded-lg text-muted hover:text-primary hover:bg-surface transition-colors"
-            >
-              Expand all
-            </button>
-            <span className="text-subtle">|</span>
-            <button
-              onClick={collapseAll}
-              className="px-3 py-1.5 rounded-lg text-muted hover:text-primary hover:bg-surface transition-colors"
-            >
-              Collapse all
-            </button>
-          </div>
-        </div>
+          {/* 10 Subject Cards List matching Screenshot 23827801 */}
+          <div className="space-y-8">
+            {filteredSubjects.map((sub) => {
+              // Split topics into 2 balanced columns for the editorial layout
+              const halfIndex = Math.ceil(sub.subTopics.length / 2);
+              const col1 = sub.subTopics.slice(0, halfIndex);
+              const col2 = sub.subTopics.slice(halfIndex);
 
-        {/* 10 Subject Accordion Cards */}
-        <div className="space-y-4">
-          {filteredSubjects.map((sub) => {
-            const isExpanded = !!expandedSubjects[sub.id];
-
-            return (
-              <div
-                key={sub.id}
-                id={sub.id}
-                className="bg-surface rounded-3xl border border-subtle shadow-editorial overflow-hidden transition-all scroll-mt-24"
-              >
-                {/* Header Bar */}
-                <div
-                  onClick={() => toggleSubject(sub.id)}
-                  className="p-6 sm:p-7 flex items-center justify-between cursor-pointer hover:bg-canvas/50 transition-colors"
+              return (
+                <article
+                  key={sub.id}
+                  id={sub.id}
+                  className="bg-surface rounded-3xl p-7 sm:p-9 border border-subtle shadow-editorial space-y-6 scroll-mt-24 transition-all hover:border-primary/40 interactive-card card-spotlight"
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-2xl bg-canvas border border-subtle flex items-center justify-center font-mono font-black text-sm text-primary">
-                      {sub.code}
-                    </div>
-                    <div>
+                  {/* Card Header: Subject Name, Metadata & Big Weightage % */}
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="space-y-1">
                       <div className="flex items-center gap-2.5">
-                        <h3 className="text-lg sm:text-xl font-bold text-primary">{sub.name}</h3>
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-lime/20 text-primary border border-lime/30">
-                          {sub.weightage}% of Paper
+                        <span className="w-7 h-7 rounded-lg bg-canvas border border-subtle font-mono font-bold text-xs flex items-center justify-center text-primary">
+                          {sub.code}
                         </span>
+                        <h2 className="text-xl sm:text-2xl font-black text-primary tracking-tight">
+                          {sub.name}
+                        </h2>
                       </div>
-                      <p className="text-xs text-muted mt-1 max-w-xl">{sub.description}</p>
+                      <p className="text-xs sm:text-sm text-muted">
+                        {sub.subTopics.length} topics • Share of the paper: {sub.weightage}% • Untimed practice available
+                      </p>
+                    </div>
+
+                    {/* Right: Big Weightage Number with Lime Underline */}
+                    <div className="text-right shrink-0">
+                      <span className="text-2xl sm:text-3xl font-black font-mono text-primary">
+                        {sub.weightage}%
+                      </span>
+                      <div className="h-1 w-12 bg-lime rounded-full mt-1.5 ml-auto" />
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-mono text-muted hidden sm:inline">
-                      {sub.subTopics.length} official topics
-                    </span>
-                    <div className="p-2 rounded-full bg-canvas text-muted">
-                      {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                    </div>
-                  </div>
-                </div>
+                  {/* Horizontal Divider */}
+                  <div className="border-b border-subtle/70" />
 
-                {/* Collapsible Topics Grid */}
-                {isExpanded && (
-                  <div className="px-6 sm:px-7 pb-7 pt-2 border-t border-subtle/60 space-y-5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {sub.subTopics.map((topic, i) => (
+                  {/* Two-Column Bulleted Topic List matching Screenshot */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5 text-xs sm:text-sm">
+                    {/* Left Column */}
+                    <div className="space-y-2.5">
+                      {col1.map((topic) => (
                         <div
                           key={topic.id}
-                          className="p-3.5 rounded-2xl bg-canvas border border-subtle text-xs flex items-center justify-between"
+                          className="flex items-start gap-2.5 text-muted hover:text-primary transition-colors group"
                         >
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-[10px] text-muted">
-                              {(i + 1).toString().padStart(2, "0")}
-                            </span>
-                            <span className="font-medium text-primary">{topic.name}</span>
-                          </div>
+                          <span className="text-lime font-bold text-base leading-none select-none mt-0.5">•</span>
+                          <span className="flex-1 font-medium">{topic.name}</span>
                           {topic.isWeak && (
-                            <span className="text-[9px] font-mono font-bold text-red-600 dark:text-red-400 bg-red-500/15 border border-red-500/30 px-1.5 py-0.5 rounded">
+                            <span className="text-[9px] font-mono font-bold text-red-500 bg-red-500/10 px-1.5 py-0.5 rounded shrink-0">
                               WEAK
                             </span>
                           )}
@@ -362,24 +328,40 @@ export default function SyllabusPage() {
                       ))}
                     </div>
 
-                    <div className="pt-2 flex items-center justify-between">
-                      <span className="text-xs font-mono text-muted">
-                        Official Blueprint Proportion: {sub.weightage} marks in 100-mark exam
-                      </span>
-                      <Link
-                        href={`/quiz?subject=${sub.id}`}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-elevated !text-[#F7F5EE] text-xs font-bold hover:opacity-90 transition-opacity shadow-sm"
-                      >
-                        <span className="!text-[#F7F5EE]">Practise This Subject</span>
-                        <ArrowRight className="w-3.5 h-3.5 !text-[#F7F5EE]" />
-                      </Link>
+                    {/* Right Column */}
+                    <div className="space-y-2.5">
+                      {col2.map((topic) => (
+                        <div
+                          key={topic.id}
+                          className="flex items-start gap-2.5 text-muted hover:text-primary transition-colors group"
+                        >
+                          <span className="text-lime font-bold text-base leading-none select-none mt-0.5">•</span>
+                          <span className="flex-1 font-medium">{topic.name}</span>
+                          {topic.isWeak && (
+                            <span className="text-[9px] font-mono font-bold text-red-500 bg-red-500/10 px-1.5 py-0.5 rounded shrink-0">
+                              WEAK
+                            </span>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+
+                  {/* Card Bottom Link matching Screenshot */}
+                  <div className="pt-2 flex justify-end">
+                    <Link
+                      href={`/practice?subject=${sub.id}`}
+                      className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-primary hover:text-lime transition-colors group"
+                    >
+                      <span>Practise this subject</span>
+                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </main>
       </div>
 
     </div>
