@@ -104,10 +104,10 @@ export default function PracticeBuilderPage() {
                     key={sub.id}
                     type="button"
                     onClick={() => setSelectedSubjectId(sub.id)}
-                    className={`p-3.5 rounded-2xl border text-left flex items-center justify-between transition-all ${
+                    className={`p-3.5 rounded-2xl border text-left flex items-center justify-between transition-all hover:scale-[1.02] hover:shadow-md ${
                       isSelected
                         ? "bg-elevated text-elevated border-elevated font-semibold shadow-md ring-1 ring-lime/50"
-                        : "bg-canvas/50 border-subtle hover:border-muted text-primary"
+                        : "bg-canvas/50 border-subtle hover:border-muted hover:bg-surface text-primary"
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">

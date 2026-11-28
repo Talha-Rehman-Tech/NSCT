@@ -137,7 +137,7 @@ export default function DashboardPage() {
 
       {/* 2. 4 KPI CARDS matching prompt */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <div className="bg-surface rounded-2xl p-6 border border-subtle shadow-editorial">
+        <div className="bg-surface interactive-card card-spotlight rounded-2xl p-6 border border-subtle shadow-editorial hover:shadow-xl hover:border-lime/40">
           <div className="text-xs font-mono uppercase tracking-wider text-muted">
             Questions Solved
           </div>
@@ -145,7 +145,7 @@ export default function DashboardPage() {
           <div className="text-xs text-muted mt-1">Across 10 Competencies</div>
         </div>
 
-        <div className="bg-surface rounded-2xl p-6 border border-subtle shadow-editorial">
+        <div className="bg-surface interactive-card card-spotlight rounded-2xl p-6 border border-subtle shadow-editorial hover:shadow-xl hover:border-lime/40">
           <div className="text-xs font-mono uppercase tracking-wider text-muted">
             Strong Subjects
           </div>
@@ -155,7 +155,7 @@ export default function DashboardPage() {
           <div className="text-xs text-muted mt-1">&ge;70% Accuracy Benchmark</div>
         </div>
 
-        <div className="bg-surface rounded-2xl p-6 border border-subtle shadow-editorial">
+        <div className="bg-surface interactive-card card-spotlight rounded-2xl p-6 border border-subtle shadow-editorial hover:shadow-xl hover:border-lime/40">
           <div className="text-xs font-mono uppercase tracking-wider text-muted">
             Avg Time / MCQ
           </div>
@@ -165,7 +165,7 @@ export default function DashboardPage() {
           <div className="text-xs text-muted mt-1">Official Target: &le;60.0s</div>
         </div>
 
-        <div className="bg-surface rounded-2xl p-6 border border-subtle shadow-editorial">
+        <div className="bg-surface interactive-card card-spotlight rounded-2xl p-6 border border-subtle shadow-editorial hover:shadow-xl hover:border-lime/40">
           <div className="text-xs font-mono uppercase tracking-wider text-muted">
             Days to Exam
           </div>

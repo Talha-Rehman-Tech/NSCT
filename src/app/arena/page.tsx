@@ -140,7 +140,7 @@ export default function ArenaPage() {
         /* Matchmaking & Room Code Lobby */
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
           {/* Card 1: Instant Match vs Campus Bot */}
-          <div className="bg-surface rounded-3xl p-7 border border-subtle shadow-editorial flex flex-col justify-between space-y-6">
+          <div className="bg-surface interactive-card card-spotlight rounded-3xl p-7 border border-subtle shadow-editorial flex flex-col justify-between space-y-6 hover:shadow-xl hover:border-lime/40">
             <div className="space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-canvas border border-subtle flex items-center justify-center text-primary">
                 <Bot className="w-6 h-6 text-lime" />
@@ -161,7 +161,7 @@ export default function ArenaPage() {
           </div>
 
           {/* Card 2: Create / Join Room Code */}
-          <div className="bg-surface rounded-3xl p-7 border border-subtle shadow-editorial flex flex-col justify-between space-y-6">
+          <div className="bg-surface interactive-card card-spotlight rounded-3xl p-7 border border-subtle shadow-editorial flex flex-col justify-between space-y-6 hover:shadow-xl hover:border-lime/40">
             <div className="space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-canvas border border-subtle flex items-center justify-center text-primary">
                 <Users className="w-6 h-6 text-lime" />

@@ -118,27 +118,36 @@ export function animateOptionClick(element: HTMLElement) {
 }
 
 /**
- * Staggered card entrance for sections (Value Cards, Ten Areas, Three Steps, etc.)
- * Uses fromTo with clearProps: "all" so elements are guaranteed to remain 100% visible
+ * Staggered card entrance with ScrollTrigger for sections (Value Cards, Ten Areas, Three Steps, etc.)
+ * Uses Lenis-synchronized ScrollTrigger with safe fromTo and clearProps so elements remain 100% visible.
  */
-export function animateCardStagger(containerRef: React.RefObject<HTMLElement>, selector: string) {
+export function animateCardStagger(
+  containerRef: React.RefObject<HTMLElement>,
+  selector: string,
+  stagger = 0.08
+) {
   if (!containerRef.current || typeof window === "undefined") return;
 
   const ctx = gsap.context(() => {
     const elements = containerRef.current?.querySelectorAll(selector);
     if (!elements || elements.length === 0) return;
 
-    // Use gentle fromTo with clearProps: "all" so elements are guaranteed 100% visible
     gsap.fromTo(
       elements,
-      { opacity: 0.1, y: 16 },
+      { opacity: 0.2, y: 24, scale: 0.98 },
       {
         opacity: 1,
         y: 0,
-        stagger: 0.06,
-        duration: 0.45,
+        scale: 1,
+        stagger,
+        duration: 0.55,
         ease: "power2.out",
-        clearProps: "all",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: containerRef.current,
+          start: "top 85%",
+          once: true,
+        },
       }
     );
   }, containerRef);
@@ -147,9 +156,69 @@ export function animateCardStagger(containerRef: React.RefObject<HTMLElement>, s
 }
 
 /**
- * Speedometer needle sweep animation
+ * 3D Perspective Mouse Tilt & Radial Spotlight micro-interaction for cards
  */
-export function animateSpeedometerNeedle(needleElement: HTMLElement) {
+export function setupCardTilt(element: HTMLElement) {
+  if (!element || typeof window === "undefined") return () => {};
+
+  const handleMouseMove = (e: MouseEvent) => {
+    const rect = element.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+
+    // Set CSS variables for radial spotlight gradient
+    element.style.setProperty("--mouse-x", `${e.clientX - rect.left}px`);
+    element.style.setProperty("--mouse-y", `${e.clientY - rect.top}px`);
+
+    gsap.to(element, {
+      rotateY: x * 6,
+      rotateX: -y * 6,
+      transformPerspective: 900,
+      duration: 0.2,
+      ease: "power1.out",
+    });
+  };
+
+  const handleMouseLeave = () => {
+    gsap.to(element, {
+      rotateY: 0,
+      rotateX: 0,
+      duration: 0.45,
+      ease: "power2.out",
+    });
+  };
+
+  element.addEventListener("mousemove", handleMouseMove);
+  element.addEventListener("mouseleave", handleMouseLeave);
+
+  return () => {
+    element.removeEventListener("mousemove", handleMouseMove);
+    element.removeEventListener("mouseleave", handleMouseLeave);
+  };
+}
+
+/**
+ * Attaches 3D perspective mouse tilt to all matching cards in a container
+ */
+export function setupCardsTilt(containerRef: React.RefObject<HTMLElement>, selector: string) {
+  if (!containerRef.current || typeof window === "undefined") return () => {};
+
+  const elements = containerRef.current.querySelectorAll<HTMLElement>(selector);
+  const cleanups: (() => void)[] = [];
+
+  elements.forEach((el) => {
+    cleanups.push(setupCardTilt(el));
+  });
+
+  return () => {
+    cleanups.forEach((c) => c());
+  };
+}
+
+/**
+ * Speedometer needle sweep animation with ScrollTrigger activation
+ */
+export function animateSpeedometerNeedle(needleElement: HTMLElement, triggerContainer?: HTMLElement) {
   return gsap.to(needleElement, {
     rotation: 65,
     transformOrigin: "bottom center",
@@ -157,6 +226,13 @@ export function animateSpeedometerNeedle(needleElement: HTMLElement) {
     ease: "power2.inOut",
     repeat: -1,
     yoyo: true,
+    scrollTrigger: triggerContainer
+      ? {
+          trigger: triggerContainer,
+          start: "top 85%",
+          toggleActions: "play pause resume pause",
+        }
+      : undefined,
   });
 }
 

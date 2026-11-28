@@ -79,7 +79,7 @@ export function TryOneNowWidget() {
   return (
     <div className="w-full max-w-[440px] flex flex-col items-center">
       {/* Main Card */}
-      <div className="w-full bg-surface rounded-3xl p-6 sm:p-7 shadow-2xl border border-subtle transition-all relative overflow-hidden backdrop-blur-md">
+      <div className="w-full bg-surface interactive-card card-spotlight rounded-3xl p-6 sm:p-7 shadow-2xl border border-subtle transition-all relative overflow-hidden backdrop-blur-md">
         {/* Top Header Row */}
         <div className="flex items-center justify-between pb-3.5 border-b border-subtle/80 mb-4">
           <div className="flex items-center gap-2">

@@ -1,14 +1,27 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronRight, BookOpen } from "lucide-react";
 import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
-import { animateSubjectTransition } from "@/lib/animations";
+import { animateSubjectTransition, animateCardStagger, setupCardTilt } from "@/lib/animations";
 
 export function TenAreasSection() {
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>("databases"); // Default to Databases or Problem Solving
   const detailCardRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const cleanupStagger = animateCardStagger(sectionRef, ".subject-row", 0.05);
+    let cleanupTilt: (() => void) | undefined;
+    if (detailCardRef.current) {
+      cleanupTilt = setupCardTilt(detailCardRef.current);
+    }
+    return () => {
+      cleanupStagger && cleanupStagger();
+      cleanupTilt && cleanupTilt();
+    };
+  }, []);
 
   const selectedSubject =
     OFFICIAL_NSCT_SYLLABUS.find((s) => s.id === selectedSubjectId) || OFFICIAL_NSCT_SYLLABUS[0];
@@ -21,7 +34,7 @@ export function TenAreasSection() {
   };
 
   return (
-    <section id="topics" className="py-20 md:py-28 bg-canvas border-y border-subtle">
+    <section ref={sectionRef} id="topics" className="py-20 md:py-28 bg-canvas border-y border-subtle">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header matching video */}
@@ -51,7 +64,7 @@ export function TenAreasSection() {
                 <button
                   key={sub.id}
                   onClick={() => handleSelectSubject(sub.id)}
-                  className={`w-full text-left px-5 py-4 rounded-2xl transition-all duration-200 flex items-center justify-between border ${
+                  className={`subject-row w-full text-left px-5 py-4 rounded-2xl transition-all duration-200 flex items-center justify-between border hover:translate-x-1.5 ${
                     isSelected
                       ? "bg-surface border-primary/40 shadow-md ring-1 ring-lime/50"
                       : "bg-surface/60 border-subtle hover:border-primary/40 hover:bg-surface text-primary"
@@ -94,7 +107,7 @@ export function TenAreasSection() {
           <div className="lg:col-span-5 lg:sticky lg:top-24">
             <div
               ref={detailCardRef}
-              className="bg-elevated text-elevated rounded-3xl p-7 sm:p-8 border border-subtle shadow-2xl relative overflow-hidden space-y-6"
+              className="interactive-card card-spotlight bg-elevated text-elevated rounded-3xl p-7 sm:p-8 border border-subtle shadow-2xl relative overflow-hidden space-y-6"
             >
               {/* Subtle radial lime glow top-right */}
               <div className="absolute -top-12 -right-12 w-48 h-48 bg-lime/15 rounded-full blur-3xl pointer-events-none" />

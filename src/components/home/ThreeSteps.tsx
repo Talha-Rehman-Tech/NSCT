@@ -1,13 +1,18 @@
 "use client";
 
 import React, { useRef, useEffect } from "react";
-import { animateCardStagger } from "@/lib/animations";
+import { animateCardStagger, setupCardsTilt } from "@/lib/animations";
 
 export function ThreeSteps() {
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    return animateCardStagger(sectionRef, ".step-item");
+    const cleanupStagger = animateCardStagger(sectionRef, ".step-item", 0.12);
+    const cleanupTilt = setupCardsTilt(sectionRef, ".step-item");
+    return () => {
+      cleanupStagger && cleanupStagger();
+      cleanupTilt && cleanupTilt();
+    };
   }, []);
 
   const steps = [
@@ -50,7 +55,7 @@ export function ThreeSteps() {
         {steps.map((step) => (
           <div
             key={step.num}
-            className="step-item space-y-4 group transition-all duration-200"
+            className="step-item interactive-card card-spotlight bg-surface rounded-3xl p-7 border border-subtle space-y-4 group transition-all duration-300 shadow-editorial hover:shadow-xl hover:border-lime/40"
           >
             <div className="w-12 h-12 rounded-full bg-elevated text-lime font-black text-base flex items-center justify-center font-mono shadow-md border border-subtle relative z-10 group-hover:scale-110 group-hover:border-lime transition-transform">
               {step.num}

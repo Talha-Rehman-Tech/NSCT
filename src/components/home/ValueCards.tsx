@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { CheckCircle2, Clock, BarChart3, HelpCircle, Grid, Layers, Sparkles } from "lucide-react";
-import { animateCardStagger, animateSpeedometerNeedle } from "@/lib/animations";
+import { animateCardStagger, animateSpeedometerNeedle, setupCardsTilt } from "@/lib/animations";
 
 interface SegmentInfo {
   name: string;
@@ -31,14 +31,16 @@ export function ValueCards() {
   const [activeSegmentIndex, setActiveSegmentIndex] = useState<number>(8);
 
   useEffect(() => {
-    const cleanupStagger = animateCardStagger(sectionRef, ".val-card");
+    const cleanupStagger = animateCardStagger(sectionRef, ".val-card", 0.08);
+    const cleanupTilt = setupCardsTilt(sectionRef, ".val-card");
     let needleTween: gsap.core.Tween | undefined;
-    if (needleRef.current) {
-      needleTween = animateSpeedometerNeedle(needleRef.current);
+    if (needleRef.current && sectionRef.current) {
+      needleTween = animateSpeedometerNeedle(needleRef.current, sectionRef.current);
     }
 
     return () => {
       cleanupStagger && cleanupStagger();
+      cleanupTilt && cleanupTilt();
       needleTween && needleTween.kill();
     };
   }, []);
@@ -66,7 +68,7 @@ export function ValueCards() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
         {/* Card 1 (Featured Dark Card, spans 2 columns): Mocks weighted like the paper */}
-        <div className="val-card lg:col-span-2 bg-elevated text-elevated rounded-3xl p-7 sm:p-8 border border-subtle flex flex-col justify-between relative overflow-hidden shadow-2xl group transition-all">
+        <div className="val-card interactive-card card-spotlight lg:col-span-2 bg-elevated text-elevated rounded-3xl p-7 sm:p-8 border border-subtle flex flex-col justify-between relative overflow-hidden shadow-2xl group transition-all">
           <div className="space-y-3 z-10">
             <div className="w-10 h-10 rounded-xl bg-canvas/10 text-lime flex items-center justify-center font-bold border border-subtle/30 shadow-inner">
               <BarChart3 className="w-5 h-5" />
@@ -115,7 +117,7 @@ export function ValueCards() {
         </div>
 
         {/* Card 2: Three difficulty levels */}
-        <div className="val-card bg-surface rounded-3xl p-7 sm:p-8 border border-subtle flex flex-col justify-between shadow-editorial hover:shadow-xl transition-all">
+        <div className="val-card interactive-card card-spotlight bg-surface rounded-3xl p-7 sm:p-8 border border-subtle flex flex-col justify-between shadow-editorial hover:shadow-xl transition-all">
           <div className="space-y-3">
             <div className="w-10 h-10 rounded-xl bg-canvas text-primary flex items-center justify-center font-bold border border-subtle">
               <Layers className="w-5 h-5 text-lime" />
@@ -162,7 +164,7 @@ export function ValueCards() {
         </div>
 
         {/* Card 3: An explanation for every answer */}
-        <div className="val-card bg-surface rounded-3xl p-7 sm:p-8 border border-subtle flex flex-col justify-between shadow-editorial hover:shadow-xl transition-all">
+        <div className="val-card interactive-card card-spotlight bg-surface rounded-3xl p-7 sm:p-8 border border-subtle flex flex-col justify-between shadow-editorial hover:shadow-xl transition-all">
           <div className="space-y-3">
             <div className="w-10 h-10 rounded-xl bg-canvas text-primary flex items-center justify-center font-bold border border-subtle">
               <HelpCircle className="w-5 h-5 text-lime" />
@@ -188,7 +190,7 @@ export function ValueCards() {
         </div>
 
         {/* Card 4: Timed or untimed */}
-        <div className="val-card bg-surface rounded-3xl p-7 sm:p-8 border border-subtle flex flex-col justify-between shadow-editorial hover:shadow-xl transition-all">
+        <div className="val-card interactive-card card-spotlight bg-surface rounded-3xl p-7 sm:p-8 border border-subtle flex flex-col justify-between shadow-editorial hover:shadow-xl transition-all">
           <div className="space-y-3">
             <div className="w-10 h-10 rounded-xl bg-canvas text-primary flex items-center justify-center font-bold border border-subtle">
               <Clock className="w-5 h-5 text-lime" />
@@ -244,7 +246,7 @@ export function ValueCards() {
         </div>
 
         {/* Card 5: See what is left to do */}
-        <div className="val-card bg-surface rounded-3xl p-7 sm:p-8 border border-subtle flex flex-col justify-between shadow-editorial hover:shadow-xl transition-all">
+        <div className="val-card interactive-card card-spotlight bg-surface rounded-3xl p-7 sm:p-8 border border-subtle flex flex-col justify-between shadow-editorial hover:shadow-xl transition-all">
           <div className="space-y-3">
             <div className="w-10 h-10 rounded-xl bg-canvas text-primary flex items-center justify-center font-bold border border-subtle">
               <Grid className="w-5 h-5 text-lime" />
