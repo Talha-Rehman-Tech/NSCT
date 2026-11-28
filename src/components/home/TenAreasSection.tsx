@@ -113,7 +113,7 @@ export function TenAreasSection() {
 
               {/* Subject Title and Subtitle */}
               <div className="space-y-1">
-                <h3 className="text-2xl sm:text-3xl font-extrabold text-elevated tracking-tight">
+                <h3 className="text-2xl sm:text-3xl font-extrabold !text-[#F7F5EE] tracking-tight">
                   {selectedSubject.name}
                 </h3>
                 <p className="text-xs sm:text-sm text-muted">
@@ -130,7 +130,7 @@ export function TenAreasSection() {
                   {selectedSubject.subTopics.slice(0, 5).map((topic) => (
                     <span
                       key={topic.id}
-                      className="px-3 py-1 rounded-full bg-canvas/15 border border-subtle/40 text-[11px] text-elevated font-medium"
+                      className="px-3 py-1 rounded-full bg-canvas/15 border border-subtle/40 text-[11px] !text-[#F7F5EE] font-medium"
                     >
                       {topic.name}
                     </span>

@@ -184,10 +184,10 @@ export default function ArenaPage() {
 
             <button
               onClick={() => handleStartMatch(false)}
-              className="w-full py-3.5 rounded-2xl bg-elevated text-elevated font-extrabold text-xs sm:text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-2xl bg-elevated !text-[#F7F5EE] font-extrabold text-xs sm:text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 shadow-sm"
             >
-              <span>Join Room: {roomCode}</span>
-              <ArrowRight className="w-4 h-4" />
+              <span className="!text-[#F7F5EE]">Join Room: {roomCode}</span>
+              <ArrowRight className="w-4 h-4 !text-[#F7F5EE]" />
             </button>
           </div>
         </div>

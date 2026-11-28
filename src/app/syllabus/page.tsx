@@ -179,10 +179,10 @@ export default function SyllabusPage() {
                     </span>
                     <Link
                       href={`/quiz?subject=${sub.id}`}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-elevated text-elevated text-xs font-bold hover:opacity-90 transition-opacity"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-elevated !text-[#F7F5EE] text-xs font-bold hover:opacity-90 transition-opacity shadow-sm"
                     >
-                      <span>Practise This Subject</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <span className="!text-[#F7F5EE]">Practise This Subject</span>
+                      <ArrowRight className="w-3.5 h-3.5 !text-[#F7F5EE]" />
                     </Link>
                   </div>
                 </div>

@@ -64,14 +64,14 @@ export function ValueCards() {
 
       {/* Grid of 5 Value Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        
+
         {/* Card 1 (Featured Dark Card, spans 2 columns): Mocks weighted like the paper */}
         <div className="val-card lg:col-span-2 bg-elevated text-elevated rounded-3xl p-7 sm:p-8 border border-subtle flex flex-col justify-between relative overflow-hidden shadow-2xl group transition-all">
           <div className="space-y-3 z-10">
             <div className="w-10 h-10 rounded-xl bg-canvas/10 text-lime flex items-center justify-center font-bold border border-subtle/30 shadow-inner">
               <BarChart3 className="w-5 h-5" />
             </div>
-            <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-elevated">
+            <h3 className="text-xl sm:text-2xl font-bold tracking-tight !text-[#F7F5EE]">
               Mocks weighted like the paper
             </h3>
             <p className="text-sm text-muted max-w-lg leading-relaxed">
@@ -89,11 +89,10 @@ export function ValueCards() {
                     key={idx}
                     onMouseEnter={() => setActiveSegmentIndex(idx)}
                     style={{ width: seg.width }}
-                    className={`h-full rounded-lg cursor-pointer transition-all duration-200 ${
-                      isActive
+                    className={`h-full rounded-lg cursor-pointer transition-all duration-200 ${isActive
                         ? "bg-lime shadow-[0_0_12px_rgba(198,244,50,0.8)] scale-y-110"
                         : "bg-[#2d3815] hover:bg-[#3f501b]"
-                    }`}
+                      }`}
                     title={`${seg.name}: ${seg.weightage}%`}
                   />
                 );
@@ -102,7 +101,7 @@ export function ValueCards() {
 
             {/* Live Hover Output on bottom left & right */}
             <div className="flex items-center justify-between text-xs sm:text-sm font-medium pt-1">
-              <span className="text-elevated font-semibold transition-all">
+              <span className="!text-[#F7F5EE] font-semibold transition-all">
                 {currentSegment.name}
               </span>
               <span className="font-mono text-lime font-black text-sm sm:text-base transition-all">
@@ -267,13 +266,12 @@ export function ValueCards() {
                 return (
                   <div
                     key={i}
-                    className={`h-3 rounded-sm transition-all duration-200 cursor-pointer hover:scale-125 ${
-                      isMastered
+                    className={`h-3 rounded-sm transition-all duration-200 cursor-pointer hover:scale-125 ${isMastered
                         ? "bg-lime shadow-sm"
                         : isMedium
-                        ? "bg-lime/50"
-                        : "bg-surface border border-subtle/80 hover:border-primary"
-                    }`}
+                          ? "bg-lime/50"
+                          : "bg-surface border border-subtle/80 hover:border-primary"
+                      }`}
                     title={`Topic #${i + 1}: ${isMastered ? "Mastered" : isMedium ? "Practiced" : "Pending"}`}
                   />
                 );

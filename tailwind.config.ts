@@ -15,10 +15,8 @@ const config: Config = {
           DEFAULT: "var(--bg-surface)",
           card: "var(--bg-surface)",
         },
-        elevated: {
-          DEFAULT: "var(--bg-elevated)",
-          text: "var(--text-elevated)",
-        },
+        elevated: "var(--bg-elevated)",
+        "text-elevated": "var(--text-elevated)",
         primary: {
           DEFAULT: "var(--text-primary)",
         },

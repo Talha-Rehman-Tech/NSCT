@@ -51,19 +51,19 @@ export function Navbar() {
         {/* Desktop Nav Links */}
         <nav className="hidden md:flex items-center space-x-1.5">
           {navLinks.map((item) => {
-            const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+            const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-tight transition-all duration-150 flex items-center gap-1.5 ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-tight transition-all duration-150 flex items-center gap-1.5 border ${
                   isActive
-                    ? "bg-elevated text-elevated shadow-sm"
-                    : "text-muted hover:text-primary hover:bg-surface"
+                    ? "bg-elevated !text-[#F7F5EE] border-elevated shadow-sm font-bold"
+                    : "border-transparent text-muted hover:text-[#0D0F0C] dark:hover:text-[#F7F5EE] hover:bg-surface hover:border-subtle"
                 }`}
               >
-                <item.icon className="w-3.5 h-3.5 opacity-80" />
-                <span>{item.label}</span>
+                <item.icon className={`w-3.5 h-3.5 ${isActive ? "!text-[#F7F5EE] opacity-100" : "opacity-75"}`} />
+                <span className={isActive ? "!text-[#F7F5EE]" : ""}>{item.label}</span>
               </Link>
             );
           })}

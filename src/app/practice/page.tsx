@@ -120,9 +120,11 @@ export default function PracticeBuilderPage() {
                       >
                         {sub.code}
                       </span>
-                      <span className="text-xs sm:text-sm font-semibold truncate">{sub.name}</span>
+                      <span className={`text-xs sm:text-sm font-semibold truncate ${isSelected ? "!text-[#F7F5EE] font-bold" : "text-primary"}`}>
+                        {sub.name}
+                      </span>
                     </div>
-                    <span className="font-mono text-[11px] opacity-75 shrink-0 ml-1">
+                    <span className={`font-mono text-[11px] shrink-0 ml-1 ${isSelected ? "!text-[#F7F5EE] opacity-90" : "opacity-75 text-muted"}`}>
                       {sub.weightage}%
                     </span>
                   </button>
@@ -153,7 +155,7 @@ export default function PracticeBuilderPage() {
                     onClick={() => setDifficulty(level)}
                     className={`flex-1 py-2.5 text-center text-xs sm:text-sm font-semibold rounded-xl transition-all ${
                       isSelected
-                        ? "bg-elevated text-elevated shadow-sm font-bold"
+                        ? "bg-elevated !text-[#F7F5EE] shadow-sm font-bold"
                         : "text-muted hover:text-primary"
                     }`}
                   >
@@ -194,14 +196,14 @@ export default function PracticeBuilderPage() {
                     onClick={() => setQuestionCount(item.count as 10 | 20 | 50 | 100)}
                     className={`flex-1 py-2.5 text-center rounded-xl transition-all ${
                       isSelected
-                        ? "bg-elevated text-elevated shadow-sm"
+                        ? "bg-elevated !text-[#F7F5EE] shadow-sm"
                         : "text-muted hover:text-primary"
                     }`}
                   >
-                    <span className="text-xs sm:text-sm font-bold font-mono block leading-tight">
+                    <span className={`text-xs sm:text-sm font-bold font-mono block leading-tight ${isSelected ? "!text-[#F7F5EE]" : ""}`}>
                       {item.label}
                     </span>
-                    <span className="text-[10px] opacity-70 block font-sans">
+                    <span className={`text-[10px] opacity-70 block font-sans ${isSelected ? "!text-[#F7F5EE]" : ""}`}>
                       {item.sub}
                     </span>
                   </button>
@@ -236,14 +238,14 @@ export default function PracticeBuilderPage() {
             <div className="space-y-3 text-xs border-y border-subtle/30 py-4">
               <div className="flex items-center justify-between">
                 <span className="text-muted">Subject</span>
-                <span className="text-elevated font-semibold text-right truncate max-w-[170px]">
+                <span className="!text-[#F7F5EE] font-semibold text-right truncate max-w-[170px]">
                   {isAllSubjects ? "All Weighted Subjects" : currentSubjectObj?.name}
                 </span>
               </div>
 
               <div className="flex items-center justify-between">
                 <span className="text-muted">Level</span>
-                <span className="text-elevated font-semibold">{difficulty}</span>
+                <span className="!text-[#F7F5EE] font-semibold">{difficulty}</span>
               </div>
 
               <div className="flex items-center justify-between">
@@ -255,19 +257,19 @@ export default function PracticeBuilderPage() {
 
               <div className="flex items-center justify-between">
                 <span className="text-muted">Format</span>
-                <span className="text-elevated font-semibold">
+                <span className="!text-[#F7F5EE] font-semibold">
                   {isAllSubjects ? "Full Mock • untimed" : "Subject practice • untimed"}
                 </span>
               </div>
 
               <div className="flex items-center justify-between">
                 <span className="text-muted">Available</span>
-                <span className="font-mono text-elevated">100 questions</span>
+                <span className="font-mono !text-[#F7F5EE]">100 questions</span>
               </div>
 
               <div className="flex items-center justify-between">
                 <span className="text-muted">You&apos;ve completed</span>
-                <span className="font-mono text-elevated">18/100 (18%)</span>
+                <span className="font-mono !text-[#F7F5EE]">18/100 (18%)</span>
               </div>
             </div>
 

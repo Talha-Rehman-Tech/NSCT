@@ -53,10 +53,10 @@ export function Hero() {
             <div className="flex flex-wrap items-center gap-4 pt-1">
               <Link
                 href="/practice"
-                className="hero-cta inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-elevated text-elevated font-semibold text-sm hover:opacity-90 transition-all shadow-md group"
+                className="hero-cta inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-elevated !text-[#F7F5EE] font-semibold text-sm hover:opacity-90 transition-all shadow-md group"
               >
-                <span>Start Practice</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                <span className="!text-[#F7F5EE]">Start Practice</span>
+                <ArrowRight className="w-4 h-4 !text-[#F7F5EE] group-hover:translate-x-0.5 transition-transform" />
               </Link>
               <Link
                 href="/syllabus"

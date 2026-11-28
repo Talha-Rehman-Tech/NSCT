@@ -121,7 +121,7 @@ export default function LoginPage() {
 
           {/* Toggle pill: Log in / Sign up */}
           <div className="flex items-center justify-center p-1 rounded-full bg-canvas border border-subtle max-w-[200px] mx-auto">
-            <span className="w-1/2 py-1.5 text-center text-xs font-bold rounded-full bg-elevated text-elevated shadow-sm">
+            <span className="w-1/2 py-1.5 text-center text-xs font-bold rounded-full bg-elevated !text-[#F7F5EE] shadow-sm">
               Log in
             </span>
             <Link

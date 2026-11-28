@@ -134,7 +134,7 @@ export default function ReviewPage() {
               onClick={() => setFilter(f)}
               className={`px-3 py-1 rounded-full font-semibold transition-all capitalize ${
                 filter === f
-                  ? "bg-elevated text-elevated shadow-sm"
+                  ? "bg-elevated !text-[#F7F5EE] shadow-sm font-bold"
                   : "text-muted hover:text-primary"
               }`}
             >

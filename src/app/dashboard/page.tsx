@@ -321,13 +321,13 @@ export default function DashboardPage() {
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
                 <div className="p-3 rounded-2xl bg-canvas/10 border border-subtle/30">
                   <div className="text-muted text-[10px]">Weightage</div>
-                  <div className="font-mono font-bold text-elevated mt-0.5">
+                  <div className="font-mono font-bold text-elevated !text-[#F7F5EE] mt-0.5">
                     {activeSubject.weightage}%
                   </div>
                 </div>
                 <div className="p-3 rounded-2xl bg-canvas/10 border border-subtle/30">
                   <div className="text-muted text-[10px]">Avg Pace</div>
-                  <div className="font-mono font-bold text-elevated mt-0.5">
+                  <div className="font-mono font-bold text-elevated !text-[#F7F5EE] mt-0.5">
                     {activeSubject.averagePaceSec || 48}s
                   </div>
                 </div>

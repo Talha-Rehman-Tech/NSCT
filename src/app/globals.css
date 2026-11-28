@@ -39,6 +39,27 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
+/* High-contrast elevated text: MUST always be cream/white on dark containers */
+.text-elevated,
+[class*="text-elevated"] {
+  color: var(--text-elevated) !important;
+}
+
+/* Ensure all text inside elevated containers defaults to bright cream-white */
+.bg-elevated {
+  background-color: var(--bg-elevated) !important;
+  color: var(--text-elevated) !important;
+}
+
+.bg-elevated.text-elevated,
+.bg-elevated .text-elevated {
+  color: var(--text-elevated) !important;
+}
+
+.bg-elevated svg:not([class*="text-lime"]):not([class*="fill-lime"]):not([class*="text-alert"]):not([class*="text-red-"]) {
+  color: var(--text-elevated);
+}
+
 /* Marker highlight in Electric Lime (#C6F432) */
 .marker-highlight {
   background-color: var(--accent-lime);

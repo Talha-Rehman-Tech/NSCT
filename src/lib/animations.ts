@@ -118,23 +118,29 @@ export function animateOptionClick(element: HTMLElement) {
 }
 
 /**
- * Staggered card entrance for sections (Value Cards, Ten Areas, etc.)
+ * Staggered card entrance for sections (Value Cards, Ten Areas, Three Steps, etc.)
+ * Uses fromTo with clearProps: "all" so elements are guaranteed to remain 100% visible
  */
 export function animateCardStagger(containerRef: React.RefObject<HTMLElement>, selector: string) {
-  if (!containerRef.current) return;
+  if (!containerRef.current || typeof window === "undefined") return;
+
   const ctx = gsap.context(() => {
-    gsap.from(selector, {
-      opacity: 0,
-      y: 30,
-      stagger: 0.12,
-      duration: 0.65,
-      ease: "power2.out",
-      scrollTrigger: {
-        trigger: containerRef.current,
-        start: "top 80%",
-        toggleActions: "play none none none",
-      },
-    });
+    const elements = containerRef.current?.querySelectorAll(selector);
+    if (!elements || elements.length === 0) return;
+
+    // Use gentle fromTo with clearProps: "all" so elements are guaranteed 100% visible
+    gsap.fromTo(
+      elements,
+      { opacity: 0.1, y: 16 },
+      {
+        opacity: 1,
+        y: 0,
+        stagger: 0.06,
+        duration: 0.45,
+        ease: "power2.out",
+        clearProps: "all",
+      }
+    );
   }, containerRef);
 
   return () => ctx.revert();
