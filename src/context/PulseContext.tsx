@@ -6,10 +6,9 @@ import {
   StudentProfile,
   RevisionTask,
   TestSessionResult,
-  SlidesStudyPack,
 } from "@/types/nsct";
 import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
-import { generateRevisionPlan, generateSlidesStudyPack } from "@/services/nsctApi";
+import { generateRevisionPlan } from "@/services/nsctApi";
 
 interface PulseContextType {
   // Theme
@@ -30,14 +29,11 @@ interface PulseContextType {
   latestTestResult: TestSessionResult | null;
   saveTestResult: (result: TestSessionResult) => void;
 
-  // AI Weak-Topic Revision Checklist
+  // AI Weak-Topic Revision Checklist (Feature 1)
   revisionTasks: RevisionTask[];
   toggleRevisionTask: (taskId: string) => void;
-
-  // AI Lecture Slides Helper
-  activeStudyPack: SlidesStudyPack | null;
-  loadSlidesPack: (type?: "dbms" | "os") => Promise<void>;
-  isSlidesLoading: boolean;
+  refreshRevisionPlan: () => Promise<void>;
+  isGeneratingPlan: boolean;
 
   // Sample Progress Action (For Evaluators/Judges)
   sampleProgressLoaded: boolean;
@@ -152,21 +148,23 @@ export function PulseProvider({ children }: { children: ReactNode }) {
     );
   };
 
-  // 6. AI Slides Study Pack
-  const [activeStudyPack, setActiveStudyPack] = useState<SlidesStudyPack | null>(null);
-  const [isSlidesLoading, setIsSlidesLoading] = useState<boolean>(false);
+  const [isGeneratingPlan, setIsGeneratingPlan] = useState<boolean>(false);
 
-  const loadSlidesPack = async (type: "dbms" | "os" = "dbms") => {
-    setIsSlidesLoading(true);
+  const refreshRevisionPlan = async () => {
+    setIsGeneratingPlan(true);
     try {
-      const pack = await generateSlidesStudyPack(type);
-      setActiveStudyPack(pack);
+      // Find subjects where accuracy < 60%
+      const weakIds = subjectAreas
+        .filter((s) => (s.accuracy || 0) < 60)
+        .map((s) => s.id);
+      const plan = await generateRevisionPlan(weakIds.length > 0 ? weakIds : ["databases", "prog-fund", "os"]);
+      setRevisionTasks(plan);
     } finally {
-      setIsSlidesLoading(false);
+      setIsGeneratingPlan(false);
     }
   };
 
-  // 7. Sample Progress Loaded Flag & Trigger
+  // 6. Sample Progress Loaded Flag & Trigger
   const [sampleProgressLoaded, setSampleProgressLoaded] = useState(false);
 
   const loadSampleProgress = () => {
@@ -210,9 +208,8 @@ export function PulseProvider({ children }: { children: ReactNode }) {
         saveTestResult,
         revisionTasks,
         toggleRevisionTask,
-        activeStudyPack,
-        loadSlidesPack,
-        isSlidesLoading,
+        refreshRevisionPlan,
+        isGeneratingPlan,
         sampleProgressLoaded,
         loadSampleProgress,
       }}

@@ -8,15 +8,11 @@ import {
   Clock,
   Sparkles,
   ArrowRight,
-  Upload,
-  X,
   Zap,
-  BookOpen,
   Calendar,
   AlertTriangle,
-  FileText,
-  Target,
   Layers,
+  RefreshCw,
 } from "lucide-react";
 import { usePulse } from "@/context/PulseContext";
 
@@ -26,15 +22,12 @@ export default function DashboardPage() {
     subjectAreas,
     revisionTasks,
     toggleRevisionTask,
-    activeStudyPack,
-    loadSlidesPack,
-    isSlidesLoading,
+    refreshRevisionPlan,
+    isGeneratingPlan,
     testHistory,
   } = usePulse();
 
   const [selectedSubjectId, setSelectedSubjectId] = useState("databases");
-  const [slidesDrawerOpen, setSlidesDrawerOpen] = useState(false);
-  const [activeSlideAnswerMap, setActiveSlideAnswerMap] = useState<Record<string, number>>({});
 
   const activeSubject =
     subjectAreas.find((s) => s.id === selectedSubjectId) || subjectAreas[4];
@@ -44,17 +37,6 @@ export default function DashboardPage() {
   const weightedAccuracy = 66;
   const readinessPercentage = 78;
   const avgPace = 46;
-
-  const handleOpenSlidesHelper = async (type: "dbms" | "os" = "dbms") => {
-    setSlidesDrawerOpen(true);
-    if (!activeStudyPack || activeStudyPack.subjectId !== type) {
-      await loadSlidesPack(type);
-    }
-  };
-
-  const handleSelectSlideAnswer = (questionId: string, optIdx: number) => {
-    setActiveSlideAnswerMap((prev) => ({ ...prev, [questionId]: optIdx }));
-  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-12">
@@ -88,11 +70,12 @@ export default function DashboardPage() {
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <button
-                onClick={() => handleOpenSlidesHelper("dbms")}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-surface text-primary border border-subtle hover:border-primary text-xs sm:text-sm font-semibold transition-colors"
+                onClick={() => refreshRevisionPlan()}
+                disabled={isGeneratingPlan}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-surface text-primary border border-subtle hover:border-primary text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60"
               >
-                <FileText className="w-4 h-4 text-lime" />
-                <span>Open Slides Study Helper</span>
+                <Sparkles className={`w-4 h-4 text-lime ${isGeneratingPlan ? "animate-spin" : ""}`} />
+                <span>{isGeneratingPlan ? "Syncing Plan..." : "Regenerate AI Study Plan"}</span>
               </button>
             </div>
           </div>
@@ -377,162 +360,6 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* 5. UNIVERSITY LECTURE SLIDES HELPER DRAWER (Slide-Over Drawer) */}
-      {slidesDrawerOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-end">
-          <div className="w-full max-w-2xl bg-canvas h-full shadow-2xl p-6 sm:p-8 overflow-y-auto space-y-6 flex flex-col justify-between animate-slideIn border-l border-subtle">
-            <div className="space-y-6">
-              {/* Drawer Header */}
-              <div className="flex items-center justify-between pb-4 border-b border-subtle">
-                <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-lime uppercase tracking-wider">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>AI Lecture Slides Study Pack</span>
-                  </div>
-                  <h3 className="text-xl font-bold text-primary mt-1">
-                    {activeStudyPack?.title || "University Slides Synthesis"}
-                  </h3>
-                  <div className="text-xs text-muted font-mono mt-0.5">
-                    {activeStudyPack?.lectureTitle || "Ingesting Lecture Material"}
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => setSlidesDrawerOpen(false)}
-                  className="p-2 rounded-full text-muted hover:text-primary bg-surface border border-subtle"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Preset Selector buttons */}
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => loadSlidesPack("dbms")}
-                  disabled={isSlidesLoading}
-                  className="px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-surface border border-subtle hover:border-primary text-primary"
-                >
-                  Try with Sample DBMS Slides
-                </button>
-                <button
-                  onClick={() => loadSlidesPack("os")}
-                  disabled={isSlidesLoading}
-                  className="px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-surface border border-subtle hover:border-primary text-primary"
-                >
-                  Try with Sample OS Slides
-                </button>
-              </div>
-
-              {/* PDF Dropzone */}
-              <div className="p-5 rounded-2xl bg-surface border-2 border-dashed border-subtle space-y-2 text-center">
-                <Upload className="w-8 h-8 text-muted mx-auto" />
-                <h4 className="text-xs font-bold text-primary">
-                  Upload University Lecture Slides (PDF)
-                </h4>
-                <p className="text-[11px] text-muted">
-                  AI extracts core formulas, complexity bounds, and generates 5 targeted exam MCQs.
-                </p>
-              </div>
-
-              {/* Part 1: High-Yield Exam Summary (6-8 Bullet points) */}
-              {activeStudyPack && (
-                <div className="bg-surface rounded-2xl p-5 border border-subtle space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-mono font-bold text-primary uppercase">
-                    <BookOpen className="w-3.5 h-3.5 text-lime" />
-                    <span>High-Yield Exam Summary (6–8 Key Bullets)</span>
-                  </div>
-                  <ul className="space-y-2 text-xs text-primary leading-relaxed">
-                    {activeStudyPack.bulletSummary.map((b, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <span className="font-mono font-bold text-lime">•</span>
-                        <span>{b}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Part 2: 5 NSCT-Style Practice MCQs */}
-              {activeStudyPack && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between text-xs font-mono font-bold text-primary uppercase">
-                    <span className="flex items-center gap-1.5">
-                      <Target className="w-3.5 h-3.5 text-lime" />
-                      <span>5 Interactive Practice MCQs</span>
-                    </span>
-                    <span className="text-muted">Instant Feedback</span>
-                  </div>
-
-                  {activeStudyPack.practiceQuestions.map((q, qIdx) => {
-                    const userAns = activeSlideAnswerMap[q.id];
-                    const isLocked = userAns !== undefined;
-
-                    return (
-                      <div
-                        key={q.id}
-                        className="p-4 rounded-2xl bg-surface border border-subtle space-y-3"
-                      >
-                        <div className="flex items-center justify-between text-[11px] font-mono text-muted">
-                          <span>Question {qIdx + 1} of 5</span>
-                          <span>{q.difficulty}</span>
-                        </div>
-                        <p className="text-xs font-bold text-primary">{q.question}</p>
-
-                        <div className="space-y-2">
-                          {q.options.map((opt, optIdx) => {
-                            const isSelected = userAns === optIdx;
-                            const isRight = optIdx === q.correctOptionIndex;
-
-                            let btnStyle = "w-full text-left p-2.5 rounded-xl border text-xs flex items-center justify-between ";
-                            if (!isLocked) {
-                              btnStyle += "bg-canvas border-subtle hover:border-primary text-primary";
-                            } else if (isRight) {
-                              btnStyle += "bg-lime/20 border-lime font-bold text-primary";
-                            } else if (isSelected && !isRight) {
-                              btnStyle += "bg-red-50 border-red-300 text-red-900";
-                            } else {
-                              btnStyle += "bg-canvas border-subtle text-muted opacity-70";
-                            }
-
-                            return (
-                              <button
-                                key={optIdx}
-                                disabled={isLocked}
-                                onClick={() => handleSelectSlideAnswer(q.id, optIdx)}
-                                className={btnStyle}
-                              >
-                                <span>{opt}</span>
-                                {isLocked && isRight && <CheckCircle2 className="w-3.5 h-3.5 text-lime" />}
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        {isLocked && (
-                          <div className="p-2.5 rounded-xl bg-canvas border border-subtle text-[11px] text-muted leading-relaxed">
-                            <span className="font-bold text-primary">Explanation: </span>
-                            {q.explanation.whyCorrect}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Close / Complete button */}
-            <div className="pt-4 border-t border-subtle">
-              <button
-                onClick={() => setSlidesDrawerOpen(false)}
-                className="w-full py-3.5 rounded-2xl bg-elevated text-elevated font-mono font-bold text-xs hover:opacity-90 transition-opacity"
-              >
-                Close Slides Helper
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

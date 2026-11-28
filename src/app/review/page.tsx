@@ -14,10 +14,11 @@ import {
 } from "lucide-react";
 import { usePulse } from "@/context/PulseContext";
 import { SAMPLE_NSCT_QUESTIONS } from "@/data/sampleQuestions";
+import AiMistakeDryRun from "@/components/ai/AiMistakeDryRun";
 
 export default function ReviewPage() {
   const { latestTestResult, testHistory } = usePulse();
-  const [filter, setFilter] = useState<"all" | "incorrect" | "correct">("all");
+  const [filter, setFilter] = useState<"all" | "incorrect" | "slow" | "correct">("all");
 
   const session = latestTestResult || testHistory[0] || {
     id: "demo-review-01",
@@ -59,9 +60,11 @@ export default function ReviewPage() {
   const filteredQuestions = session.questions.filter((q) => {
     const res = session.results[q.id];
     const isAnswered = res !== undefined && res.selectedOptionIndex !== null && res.selectedOptionIndex !== undefined;
-    const isCorrect = res && res.isCorrect;
+    const isCorrect = Boolean(res && res.isCorrect);
+    const isSlow = Boolean(res && (res.isSlow || (typeof res.timeSpentSec === "number" && res.timeSpentSec > 60)));
 
     if (filter === "incorrect") return !isCorrect;
+    if (filter === "slow") return isSlow;
     if (filter === "correct") return isCorrect;
     return true;
   });
@@ -128,7 +131,7 @@ export default function ReviewPage() {
         </h2>
 
         <div className="flex items-center gap-1.5 p-1 rounded-full bg-surface border border-subtle text-xs">
-          {(["all", "incorrect", "correct"] as const).map((f) => (
+          {(["all", "incorrect", "slow", "correct"] as const).map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
@@ -138,7 +141,7 @@ export default function ReviewPage() {
                   : "text-muted hover:text-primary"
               }`}
             >
-              {f}
+              {f === "slow" ? "Slow (>60s)" : f}
             </button>
           ))}
         </div>
@@ -149,8 +152,9 @@ export default function ReviewPage() {
         {filteredQuestions.map((q, idx) => {
           const res = session.results[q.id];
           const hasAnswered = res !== undefined && res.selectedOptionIndex !== null && res.selectedOptionIndex !== undefined;
-          const isCorrect = res && res.isCorrect;
+          const isCorrect = Boolean(res && res.isCorrect);
           const selectedIdx = res ? res.selectedOptionIndex : null;
+          const isSlow = Boolean(res && (res.isSlow || (typeof res.timeSpentSec === "number" && res.timeSpentSec > 60)));
 
           return (
             <div
@@ -256,6 +260,26 @@ export default function ReviewPage() {
                   {q.explanation.whyCorrect}
                 </p>
               </div>
+
+              {/* AI Mistake Dry-Run: available on every incorrect or slow (>60s) question */}
+              {(!isCorrect || isSlow) && (
+                <AiMistakeDryRun
+                  questionId={q.id}
+                  questionText={q.question}
+                  selectedOption={
+                    selectedIdx !== null && selectedIdx !== undefined
+                      ? q.options[selectedIdx]
+                      : "Unanswered"
+                  }
+                  correctOption={q.options[q.correctOptionIndex]}
+                  codeSnippet={q.codeSnippet}
+                  timeSpentSec={res?.timeSpentSec || 0}
+                  isSlow={isSlow}
+                  isIncorrect={!isCorrect}
+                  subjectName={q.subjectName}
+                  topicName={q.topicName}
+                />
+              )}
             </div>
           );
         })}

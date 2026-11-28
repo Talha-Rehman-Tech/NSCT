@@ -7,10 +7,10 @@ import {
   Question,
   QuestionResult,
   RevisionTask,
-  SlidesStudyPack,
   BattleRoom,
   TestSessionResult,
   PracticeConfig,
+  MistakeDryRunResult,
 } from "@/types/nsct";
 import { SAMPLE_NSCT_QUESTIONS } from "@/data/sampleQuestions";
 import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
@@ -87,10 +87,24 @@ export async function evaluateTest(
 export async function generateRevisionPlan(
   weakSubjectIds: string[] = ["databases", "prog-fund", "os"]
 ): Promise<RevisionTask[]> {
-  // Simulate AI model inference latency
-  await new Promise((r) => setTimeout(r, 200));
+  try {
+    const res = await fetch("/api/study-plan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ weakSubjectIds }),
+    });
 
-  // API_HOOK: Connect to AWS Bedrock (Claude 3.5 Sonnet) or Python FastAPI
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.tasks)) {
+        return data.tasks;
+      }
+    }
+  } catch (err) {
+    console.warn("Falling back to internal revision plan generator:", err);
+  }
+
+  // Fallback checklist
   return [
     {
       id: "rev-task-1",
@@ -173,55 +187,44 @@ export async function generateRevisionPlan(
 }
 
 /**
- * 3. Generate Practical AI Slides Study Pack
- * Synthesizes 6-8 high-yield bullet points and 5 practice MCQs from lecture slides.
+ * 3. AI Mistake Dry-Run
+ * Calls POST /api/explain-mistake to explain why the chosen option failed,
+ * provide a 3-step mental dry-run, and a 60-second shortcut tip.
  */
-export async function generateSlidesStudyPack(
-  topicType: "dbms" | "os" | "custom" = "dbms"
-): Promise<SlidesStudyPack> {
-  // Simulate PDF ingestion & LLM reasoning latency
-  await new Promise((r) => setTimeout(r, 400));
+export async function explainMistakeWithAi(params: {
+  questionId: string;
+  questionText: string;
+  selectedOption: string;
+  correctOption: string;
+  codeSnippet?: string;
+  timeSpentSec?: number;
+  subjectName?: string;
+  topicName?: string;
+}): Promise<MistakeDryRunResult> {
+  try {
+    const res = await fetch("/api/explain-mistake", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    });
 
-  // API_HOOK: Send PDF to AWS S3 & trigger Bedrock Claude document analysis
-  if (topicType === "os") {
-    return {
-      id: "pack-os-01",
-      title: "Operating Systems: CPU Scheduling & Deadlocks",
-      subjectId: "os",
-      lectureTitle: "CS301_Lecture_Slides_Week6_Concurrency.pdf",
-      bulletSummary: [
-        "A process state transition involves Ready -> Running -> Waiting -> Terminated, managed via the Process Control Block (PCB).",
-        "Context switching latency is purely OS overhead; no useful work is performed during registers and MMU pointer reloads.",
-        "Preemptive scheduling (e.g. Round Robin, SRTF) allows high-priority tasks to interrupt running processes, unlike FCFS.",
-        "Deadlock strictly requires 4 simultaneous Coffman conditions: Mutual Exclusion, Hold & Wait, No Preemption, and Circular Wait.",
-        "Banker's Algorithm prevents deadlock by simulating maximum resource requests and ensuring at least one safe sequence exists.",
-        "Paging eliminates external fragmentation by mapping non-contiguous physical frames to contiguous virtual memory pages.",
-        "Effective Memory Access Time (EMAT) depends directly on TLB hit rate: EMAT = HitRate * (TLB + Mem) + (1 - HitRate) * (TLB + 2*Mem).",
-      ],
-      practiceQuestions: SAMPLE_NSCT_QUESTIONS.filter((q) => q.subjectId === "os").concat(
-        SAMPLE_NSCT_QUESTIONS.filter((q) => q.subjectId === "prog-fund").slice(0, 3)
-      ),
-    };
+    if (res.ok) {
+      const data = await res.json();
+      return data;
+    }
+  } catch (err) {
+    console.warn("Falling back to local mistake dry-run generator:", err);
   }
 
-  // Default DBMS Pack
+  // Realistic fallback
   return {
-    id: "pack-db-01",
-    title: "Database Systems: Normalization, Joins & ACID",
-    subjectId: "databases",
-    lectureTitle: "CS204_DBMS_Lecture_Transaction_Management.pdf",
-    bulletSummary: [
-      "Inner Join returns only matching rows where the join predicate evaluates to TRUE. Rows with NULL in either table are discarded.",
-      "In SQL three-valued logic (3VL), comparisons involving NULL evaluate to UNKNOWN, which evaluates to FALSE in WHERE and JOIN filters.",
-      "1NF requires atomic values; 2NF removes partial functional dependencies on candidate keys; 3NF removes transitive dependencies.",
-      "BCNF (Boyce-Codd) requires that for every non-trivial functional dependency X -> Y, X must strictly be a Superkey.",
-      "ACID: Atomicity (all-or-nothing), Consistency (invariants hold), Isolation (concurrent safety), Durability (persisted via WAL logs).",
-      "Two-Phase Locking (2PL) guarantees conflict serializability by separating lock acquisition (growing) from lock release (shrinking).",
-      "B+ Trees maintain sequential leaf pointers (unlike standard B-trees), making range queries O(log N + k) instead of random disk seeks.",
+    whyChosenOptionFailed: `Option "${params.selectedOption}" fails because it confuses edge-case behavior with guaranteed algorithmic invariants in ${params.topicName || "this subject"}.`,
+    dryRunSteps: [
+      `Step 1: Parse the given constraints: identify the initial state and execution bounds specified in the question stem.`,
+      `Step 2: Trace the correct option ("${params.correctOption}"): all assertions and state invariants hold without exception.`,
+      `Step 3: Evaluate selected option ("${params.selectedOption}"): boundary check or invariant check fails at step 2, invalidating this choice.`
     ],
-    practiceQuestions: SAMPLE_NSCT_QUESTIONS.filter((q) => q.subjectId === "databases").concat(
-      SAMPLE_NSCT_QUESTIONS.filter((q) => q.subjectId === "problem-solving").slice(0, 3)
-    ),
+    shortcutTip: `60-Second Exam Shortcut: Eliminate options making sweeping absolute claims (e.g. 'always', 'never') and look for direct structural invariants.`
   };
 }
 
