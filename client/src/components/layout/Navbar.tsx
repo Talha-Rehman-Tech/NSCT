@@ -43,7 +43,11 @@ export function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-subtle bg-canvas/90 backdrop-blur-md transition-colors">
+    <header
+      className={`sticky top-4 z-40 mx-[26px] mt-4 border border-subtle bg-canvas/90 shadow-editorial backdrop-blur-md transition-all duration-300 sm:mx-[34px] lg:mx-[42px] ${
+        mobileMenuOpen ? "rounded-3xl xl:rounded-full" : "rounded-full"
+      }`}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand Mark: [P] NSCT Pulse */}
         <Link href="/" className="flex items-center gap-2.5 group">
@@ -62,7 +66,7 @@ export function Navbar() {
         </Link>
 
         {/* Desktop Nav Links */}
-        <nav className="hidden md:flex items-center space-x-1.5">
+        <nav className="hidden xl:flex items-center space-x-1.5">
           {navLinks.map((item) => {
             const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
             return (
@@ -83,7 +87,7 @@ export function Navbar() {
         </nav>
 
         {/* Action Controls: Load Sample Progress + Dark Mode Toggle + Profile Pill */}
-        <div className="hidden sm:flex items-center gap-3">
+        <div className="hidden xl:flex items-center gap-3">
           {/* Quick Evaluator / Judge Action: "Load Sample Progress" */}
           <button
             onClick={loadSampleProgress}
@@ -154,7 +158,7 @@ export function Navbar() {
         </div>
 
         {/* Mobile controls */}
-        <div className="flex md:hidden items-center gap-2">
+        <div className="flex xl:hidden items-center gap-2">
           <button
             onClick={toggleTheme}
             className="p-1.5 rounded-lg border border-subtle text-primary"
@@ -174,7 +178,7 @@ export function Navbar() {
 
       {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-subtle bg-canvas px-4 pt-2 pb-5 space-y-2">
+        <div className="xl:hidden space-y-2 rounded-b-3xl border-t border-subtle bg-canvas px-4 pt-2 pb-5">
           {navLinks.map((item) => (
             <Link
               key={item.href}
