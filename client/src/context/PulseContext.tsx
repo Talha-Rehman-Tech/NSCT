@@ -98,6 +98,9 @@ export function PulseProvider({ children }: { children: ReactNode }) {
     setUser(DEFAULT_DEMO_USER);
     try {
       localStorage.setItem("nsct_user", JSON.stringify(DEFAULT_DEMO_USER));
+      if (typeof document !== "undefined") {
+        document.cookie = "nsct_demo_mode=true; path=/; max-age=86400; SameSite=Lax";
+      }
     } catch {}
     loadSampleProgress();
   };
@@ -121,9 +124,16 @@ export function PulseProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     try {
-      const { supabase } = await import("@/lib/supabase");
+      const { createBrowserClient } = await import("@supabase/ssr");
+      const supabase = createBrowserClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL || "",
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
+      );
       await supabase.auth.signOut();
     } catch {}
+    if (typeof document !== "undefined") {
+      document.cookie = "nsct_demo_mode=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    }
     setUser(DEFAULT_DEMO_USER);
     try {
       localStorage.removeItem("nsct_user");

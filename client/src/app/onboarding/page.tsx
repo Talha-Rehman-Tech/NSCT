@@ -85,8 +85,8 @@ export default function OnboardingPage() {
         }
       }
 
-      // Save profile and generate permanent Room Code via our Express API
-      const res = await fetch("/api/profile", {
+      // Save profile and generate permanent Room Code via modular API
+      let res = await fetch("/api/v1/profile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -100,22 +100,38 @@ export default function OnboardingPage() {
         }),
       });
 
+      if (!res.ok) {
+        res = await fetch("/api/profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId: currentUserId,
+            fullName: fullName.trim(),
+            email: email.trim(),
+            phoneNumber: phoneNumber.trim(),
+            university: selectedUni.name,
+            semester: selectedSemester,
+            uniPrefix: selectedUni.prefix,
+          }),
+        });
+      }
+
       const json = await res.json();
-      if (!res.ok && !json.profile) {
+      const p = json.data || json.profile;
+      if (!res.ok && !p) {
         throw new Error(json.error || "Failed to create student profile");
       }
 
-      const p = json.profile;
       const updatedProfile = {
         id: currentUserId,
-        name: p.full_name || fullName,
-        email: p.email || email,
+        name: p?.display_name || p?.full_name || fullName,
+        email: p?.email || email,
         role: "Student (HEC NSCT Candidate)",
-        campus: p.university || selectedUni.name,
-        university: p.university || selectedUni.name,
-        semester: p.semester || selectedSemester,
-        phoneNumber: p.phone_number || phoneNumber,
-        studentCode: p.student_code || `${selectedUni.prefix}-2026`,
+        campus: p?.university || selectedUni.name,
+        university: p?.university || selectedUni.name,
+        semester: p?.semester || selectedSemester,
+        phoneNumber: p?.phone_number || phoneNumber,
+        studentCode: p?.room_code || p?.student_code || `${selectedUni.prefix}-2026`,
       };
 
       setStudentProfile(updatedProfile);

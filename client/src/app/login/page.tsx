@@ -78,20 +78,25 @@ export default function LoginPage() {
       if (data?.user) {
         // 2. Fetch profile from our Express backend API
         try {
-          const res = await fetch(`/api/profile?userId=${data.user.id}`);
-          const resJson = await res.json();
-          if (resJson?.profile?.student_code) {
-            const p = resJson.profile;
+          let res = await fetch("/api/v1/profile");
+          let resJson = await res.json();
+          let p = resJson?.data;
+          if (!p) {
+            res = await fetch(`/api/profile?userId=${data.user.id}`);
+            resJson = await res.json();
+            p = resJson?.profile;
+          }
+          if (p?.room_code || p?.student_code) {
             setStudentProfile({
               id: data.user.id,
-              name: p.full_name || user.name,
+              name: p.display_name || p.full_name || user.name,
               email: p.email || email,
               role: "Student (HEC NSCT Candidate)",
               campus: p.university || "HEC University",
               university: p.university || "HEC University",
               semester: p.semester || "7th Semester",
               phoneNumber: p.phone_number || "",
-              studentCode: p.student_code,
+              studentCode: p.room_code || p.student_code,
             });
             router.push("/dashboard");
             return;

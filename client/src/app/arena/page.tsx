@@ -598,9 +598,9 @@ export default function ArenaPage() {
                 if (!isLocked) {
                   btnStyle += "bg-canvas border-subtle hover:border-primary text-primary";
                 } else if (isRight) {
-                  btnStyle += "bg-lime/20 border-lime font-bold text-primary";
+                  btnStyle += "bg-[#EBFCD0] dark:bg-[#1A2612] border-[#84CC16] dark:border-[#C6F432] font-bold text-[#0D0F0C] dark:text-[#F7F5EE]";
                 } else if (isSelected && !isRight) {
-                  btnStyle += "bg-red-50 border-red-300 text-red-900";
+                  btnStyle += "bg-red-500/10 dark:bg-red-950/40 border-red-400 dark:border-red-600 text-red-700 dark:text-red-300 font-bold";
                 } else {
                   btnStyle += "bg-canvas border-subtle text-muted opacity-60";
                 }

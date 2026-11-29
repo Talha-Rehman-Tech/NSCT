@@ -252,7 +252,7 @@ export function TryOneNowWidget() {
                 "bg-canvas/50 border-subtle hover:border-primary/80 hover:bg-canvas text-primary";
             } else if (isThisCorrect) {
               btnClasses +=
-                "bg-lime/25 border-lime text-primary font-semibold shadow-sm";
+                "bg-[#EBFCD0] dark:bg-[#1A2612] border-[#84CC16] dark:border-[#C6F432] text-[#0D0F0C] dark:text-[#F7F5EE] font-semibold shadow-sm";
             } else if (isSelected && !isThisCorrect) {
               btnClasses +=
                 "bg-red-500/15 border-red-500 text-red-600 dark:text-red-400 font-semibold";
