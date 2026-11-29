@@ -3,7 +3,19 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, ArrowRight, Sparkles, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Sparkles,
+  ShieldCheck,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  BarChart3,
+  Swords,
+  GraduationCap,
+  Zap,
+} from "lucide-react";
 import { usePulse } from "@/context/PulseContext";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
@@ -12,6 +24,7 @@ export default function LoginPage() {
   const { loginDemoStudent, setStudentProfile, user } = usePulse();
   const [email, setEmail] = useState("talharehman2567@gmail.com");
   const [password, setPassword] = useState("••••••••");
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -54,6 +67,7 @@ export default function LoginPage() {
     }
 
     try {
+      // 1. Supabase strictly handles user authentication
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -62,161 +76,204 @@ export default function LoginPage() {
       if (error) throw error;
 
       if (data?.user) {
-        // Check profile
-        const res = await fetch(`/api/profile?userId=${data.user.id}`);
-        const resJson = await res.json();
-        if (resJson?.profile?.student_code) {
-          const p = resJson.profile;
-          setStudentProfile({
-            id: data.user.id,
-            name: p.full_name || user.name,
-            email: p.email || email,
-            role: "Student (HEC NSCT Candidate)",
-            campus: p.university || "HEC University",
-            university: p.university || "HEC University",
-            semester: p.semester || "7th Semester",
-            phoneNumber: p.phone_number || "",
-            studentCode: p.student_code,
-          });
-          router.push("/dashboard");
-          return;
-        } else {
-          router.push("/onboarding");
-          return;
-        }
+        // 2. Fetch profile from our Express backend API
+        try {
+          const res = await fetch(`/api/profile?userId=${data.user.id}`);
+          const resJson = await res.json();
+          if (resJson?.profile?.student_code) {
+            const p = resJson.profile;
+            setStudentProfile({
+              id: data.user.id,
+              name: p.full_name || user.name,
+              email: p.email || email,
+              role: "Student (HEC NSCT Candidate)",
+              campus: p.university || "HEC University",
+              university: p.university || "HEC University",
+              semester: p.semester || "7th Semester",
+              phoneNumber: p.phone_number || "",
+              studentCode: p.student_code,
+            });
+            router.push("/dashboard");
+            return;
+          }
+        } catch {}
+
+        router.push("/onboarding");
+        return;
       }
 
       router.push("/dashboard");
     } catch (err: any) {
       console.error("[Login Error]:", err);
-      setErrorMessage(err.message || "Sign-in failed. Please check credentials or use Demo Student bypass.");
+      setErrorMessage(err.message || "Sign-in failed. Please verify credentials or use Demo bypass.");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="w-full max-w-4xl bg-surface rounded-3xl border border-subtle shadow-editorial overflow-hidden grid grid-cols-1 md:grid-cols-12">
-        {/* Left Dark Card (#0D0F0C) */}
-        <div className="md:col-span-6 bg-elevated text-elevated p-8 sm:p-10 flex flex-col justify-between border-r border-subtle relative overflow-hidden">
-          <div className="absolute -left-12 -top-12 w-48 h-48 bg-lime/10 rounded-full blur-2xl pointer-events-none" />
+    <div className="min-h-[88vh] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      {/* Subtle ambient lighting */}
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[350px] bg-[#C6F432]/10 rounded-full blur-[140px] pointer-events-none" />
 
+      {/* Main Luxury Split-Card */}
+      <div className="w-full max-w-5xl bg-surface/90 backdrop-blur-xl rounded-[32px] border border-subtle shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 relative z-10 transition-all">
+        
+        {/* LEFT COLUMN: Editorial Showcase (#0B0D0A) */}
+        <div className="lg:col-span-5 bg-[#0B0D0A] !text-[#F7F5EE] p-8 sm:p-11 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10 relative overflow-hidden">
+          {/* Internal ambient corner glow */}
+          <div className="absolute -top-16 -left-16 w-48 h-48 bg-[#C6F432]/15 rounded-full blur-3xl pointer-events-none" />
+
+          {/* Top Brand Header */}
           <div className="space-y-6 z-10">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-muted flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-lime animate-pulse"></span>
-              <span>WELCOME BACK</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 backdrop-blur-md">
+              <span className="w-2 h-2 rounded-full bg-[#C6F432] shadow-[0_0_8px_#C6F432] animate-pulse" />
+              <span className="text-[10px] font-mono uppercase tracking-widest !text-[#F7F5EE] font-bold">
+                HEC NSCT EXAM SUITE • 2026
+              </span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-black !text-[#F7F5EE] leading-tight">
-              Pick up where you{" "}
-              <span className="text-elevated bg-lime px-2 py-0.5 rounded-md inline-block">
-                left off.
-              </span>
-            </h1>
+            <div className="space-y-2">
+              <h1 className="text-3xl sm:text-4xl font-black !text-[#F7F5EE] tracking-tight leading-[1.15]">
+                Prepare with precision. <br />
+                <span className="text-[#C6F432]">Excel with confidence.</span>
+              </h1>
+              <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed pt-1">
+                The authoritative preparation portal for Pakistan&apos;s National Skills Competency Test across all 10 core computer science domains.
+              </p>
+            </div>
 
-            <p className="text-sm text-muted leading-relaxed">
-              Your completed questions, unfinished weighted sets, and weak topics flagged for revision are waiting.
-            </p>
-
-            {/* Benefit Checkmarks */}
-            <div className="space-y-3.5 pt-4">
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-4 h-4 text-lime shrink-0 mt-0.5" />
+            {/* Feature Telemetry Pillars */}
+            <div className="space-y-3 pt-3">
+              <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-3.5 hover:bg-white/[0.07] transition-colors">
+                <div className="w-8 h-8 rounded-xl bg-[#C6F432]/10 text-[#C6F432] flex items-center justify-center shrink-0 border border-[#C6F432]/20">
+                  <GraduationCap className="w-4 h-4" />
+                </div>
                 <div>
                   <div className="text-xs font-bold !text-[#F7F5EE]">Permanent Student Room Code</div>
-                  <div className="text-[11px] text-muted">Join synced 1v1 Arena duels with peers.</div>
+                  <div className="text-[11px] text-neutral-400">Unique university prefix code for instant peer duels.</div>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-4 h-4 text-lime shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-3.5 hover:bg-white/[0.07] transition-colors">
+                <div className="w-8 h-8 rounded-xl bg-[#C6F432]/10 text-[#C6F432] flex items-center justify-center shrink-0 border border-[#C6F432]/20">
+                  <BarChart3 className="w-4 h-4" />
+                </div>
                 <div>
-                  <div className="text-xs font-bold !text-[#F7F5EE]">Track completion & accuracy</div>
-                  <div className="text-[11px] text-muted">Only correct answers count toward your NSCT readiness.</div>
+                  <div className="text-xs font-bold !text-[#F7F5EE]">Cognitive Pacing Telemetry</div>
+                  <div className="text-[11px] text-neutral-400">Millisecond hesitation tracking against 60s benchmark.</div>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-4 h-4 text-lime shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-3.5 hover:bg-white/[0.07] transition-colors">
+                <div className="w-8 h-8 rounded-xl bg-[#C6F432]/10 text-[#C6F432] flex items-center justify-center shrink-0 border border-[#C6F432]/20">
+                  <Swords className="w-4 h-4" />
+                </div>
                 <div>
-                  <div className="text-xs font-bold !text-[#F7F5EE]">Revise weak topics</div>
-                  <div className="text-[11px] text-muted">AI flags topics with &lt;60% accuracy or &gt;60s latency.</div>
+                  <div className="text-xs font-bold !text-[#F7F5EE]">1v1 Campus Peer Arena</div>
+                  <div className="text-[11px] text-neutral-400">Real-time synchronized 5-MCQ sprint against fellow students.</div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Paper Weightage Bar at bottom */}
-          <div className="pt-8 space-y-2 z-10 border-t border-subtle/80 mt-6">
-            <div className="text-[10px] font-mono uppercase tracking-wider text-muted">
-              OFFICIAL HEC NSCT WEIGHTAGE
+          {/* Bottom Live Weightage Blueprint */}
+          <div className="pt-6 mt-6 border-t border-white/10 z-10 space-y-2.5">
+            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-neutral-400">
+              <span>HEC BLUEPRINT WEIGHTAGE</span>
+              <span className="text-[#C6F432] font-bold">100% COVERAGE</span>
             </div>
-            <div className="flex h-2.5 w-full rounded-full overflow-hidden bg-surface p-0.5 gap-1">
-              <div className="bg-lime h-full rounded-sm" style={{ width: "20%" }} title="Problem Solving: 20%" />
-              <div className="bg-[#A3E635] h-full rounded-sm" style={{ width: "10%" }} title="PF: 10%" />
-              <div className="bg-[#84CC16] h-full rounded-sm" style={{ width: "10%" }} title="DSA: 10%" />
-              <div className="bg-[#65A30D] h-full rounded-sm" style={{ width: "10%" }} title="SE: 10%" />
-              <div className="bg-[#4D7C0F] h-full rounded-sm" style={{ width: "10%" }} title="DB: 10%" />
-              <div className="bg-[#3F6212] h-full rounded-sm" style={{ width: "5%" }} title="OS: 5%" />
-              <div className="bg-[#65A30D] h-full rounded-sm" style={{ width: "10%" }} title="Networks: 10%" />
-              <div className="bg-[#84CC16] h-full rounded-sm" style={{ width: "10%" }} title="Web Dev: 10%" />
-              <div className="bg-[#A3E635] h-full rounded-sm" style={{ width: "10%" }} title="AI & ML: 10%" />
-              <div className="bg-lime h-full rounded-sm" style={{ width: "5%" }} title="Cybersecurity: 5%" />
+            
+            {/* Elegant Segmented Gradient Bar */}
+            <div className="flex h-2.5 w-full rounded-full overflow-hidden bg-white/10 p-0.5 gap-1">
+              <div className="bg-[#C6F432] h-full rounded-full" style={{ width: "20%" }} title="Problem Solving: 20%" />
+              <div className="bg-[#A3E635] h-full rounded-full" style={{ width: "10%" }} title="PF: 10%" />
+              <div className="bg-[#84CC16] h-full rounded-full" style={{ width: "10%" }} title="DSA: 10%" />
+              <div className="bg-[#65A30D] h-full rounded-full" style={{ width: "10%" }} title="SE: 10%" />
+              <div className="bg-[#4D7C0F] h-full rounded-full" style={{ width: "10%" }} title="DB: 10%" />
+              <div className="bg-[#3F6212] h-full rounded-full" style={{ width: "10%" }} title="Networks: 10%" />
+              <div className="bg-[#65A30D] h-full rounded-full" style={{ width: "10%" }} title="Web Dev: 10%" />
+              <div className="bg-[#84CC16] h-full rounded-full" style={{ width: "10%" }} title="AI & Data: 10%" />
+              <div className="bg-[#A3E635] h-full rounded-full" style={{ width: "5%" }} title="OS: 5%" />
+              <div className="bg-[#C6F432] h-full rounded-full" style={{ width: "5%" }} title="Cybersecurity: 5%" />
             </div>
-            <div className="text-[10px] font-mono text-muted pt-0.5">
-              10 Competency Areas • 100% Curriculum Alignment
+
+            <div className="flex items-center justify-between text-[10px] font-mono text-neutral-400 pt-0.5">
+              <span>10 Competency Domains</span>
+              <span>149 Verified Syllabus Topics</span>
             </div>
           </div>
         </div>
 
-        {/* Right Form Card */}
-        <div className="md:col-span-6 p-8 sm:p-10 flex flex-col justify-between space-y-6">
-          {/* Judge-Proof 1-Click Demo Bypass Banner */}
-          <div className="p-3.5 rounded-2xl bg-canvas border border-subtle space-y-1.5 text-center">
-            <div className="flex items-center justify-center gap-1.5 text-xs font-mono font-bold text-primary">
-              <Sparkles className="w-3.5 h-3.5 text-lime" />
-              <span>EVALUATOR & JUDGE BYPASS</span>
-            </div>
-            <p className="text-[11px] text-muted">
-              Instantly enter as <strong>Talha (CUI-2026)</strong> with pre-loaded mock telemetry.
-            </p>
-            <button
-              type="button"
-              onClick={handleDemoBypass}
-              className="w-full py-2.5 px-4 rounded-xl bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>Continue as Demo Student (Instant Access)</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
+        {/* RIGHT COLUMN: Ultra-Clean Auth Form */}
+        <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-between space-y-6">
+          
+          {/* Header & Segmented Pill Switcher */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-2xl font-black text-primary tracking-tight">Welcome back</h2>
+                <p className="text-xs text-muted mt-0.5">Access your diagnostics and ongoing test sessions.</p>
+              </div>
 
-          {/* Toggle pill: Log in / Sign up */}
-          <div className="flex items-center justify-center p-1 rounded-full bg-canvas border border-subtle max-w-[200px] mx-auto">
-            <span className="w-1/2 py-1.5 text-center text-xs font-bold rounded-full bg-elevated !text-[#F7F5EE] shadow-sm">
-              Log in
-            </span>
-            <Link
-              href="/signup"
-              className="w-1/2 py-1.5 text-center text-xs font-semibold text-muted hover:text-primary transition-colors"
+              {/* Segmented Log in / Sign up control */}
+              <div className="flex items-center p-1 rounded-2xl bg-canvas border border-subtle">
+                <span className="px-4 py-1.5 text-xs font-bold rounded-xl bg-elevated !text-[#F7F5EE] shadow-sm">
+                  Log in
+                </span>
+                <Link
+                  href="/signup"
+                  className="px-4 py-1.5 text-xs font-semibold text-muted hover:text-primary transition-colors"
+                >
+                  Sign up
+                </Link>
+              </div>
+            </div>
+
+            {/* High-End Evaluator Instant Access Pill */}
+            <div
+              onClick={handleDemoBypass}
+              className="p-3.5 rounded-2xl border border-[#C6F432]/30 bg-[#C6F432]/[0.08] hover:bg-[#C6F432]/[0.15] transition-all flex items-center justify-between gap-3 cursor-pointer group shadow-sm"
             >
-              Sign up
-            </Link>
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-[#C6F432] text-black flex items-center justify-center font-bold">
+                  <Zap className="w-3.5 h-3.5 fill-current" />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-primary flex items-center gap-1.5">
+                    <span>Evaluator & Judge 1-Click Access</span>
+                    <span className="text-[9px] font-mono uppercase bg-[#C6F432] text-black font-extrabold px-1.5 py-0.2 rounded">
+                      INSTANT
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-muted">
+                    Explore directly as candidate <strong>Talha (CUI-2026)</strong>.
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 text-xs font-bold text-primary group-hover:translate-x-0.5 transition-transform">
+                <span>Enter</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#C6F432]" />
+              </div>
+            </div>
           </div>
 
           {errorMessage && (
-            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-600 dark:text-red-400">
+            <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-xs text-red-600 dark:text-red-400 font-medium">
               {errorMessage}
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-4 max-w-sm mx-auto w-full">
-            {/* Google Sign In */}
+          {/* Form Area */}
+          <form onSubmit={handleLogin} className="space-y-4">
+            
+            {/* Google OAuth Button */}
             <button
               type="button"
               onClick={handleGoogleLogin}
               disabled={isLoading}
-              className="w-full py-2.5 px-4 rounded-xl border border-subtle bg-surface hover:bg-canvas text-xs font-bold text-primary flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+              className="w-full py-3 px-4 rounded-2xl border border-subtle bg-surface hover:bg-canvas text-xs font-bold text-primary flex items-center justify-center gap-2.5 shadow-sm hover:shadow transition-all cursor-pointer"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path
@@ -239,57 +296,80 @@ export default function LoginPage() {
               <span>Continue with Google</span>
             </button>
 
-            <div className="flex items-center gap-3 my-3">
+            {/* Refined Divider */}
+            <div className="flex items-center gap-3 my-2">
               <div className="flex-1 h-px bg-subtle" />
-              <span className="text-[10px] font-mono text-muted uppercase">OR</span>
+              <span className="text-[10px] font-mono text-muted tracking-widest uppercase">
+                OR WITH EMAIL
+              </span>
               <div className="flex-1 h-px bg-subtle" />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-primary mb-1">
+            {/* Email Field */}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-primary">
                 Email address
               </label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl bg-canvas border border-subtle text-xs text-primary focus:outline-none focus:ring-2 focus:ring-lime"
-              />
+              <div className="relative">
+                <Mail className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@university.edu.pk"
+                  className="w-full pl-10 pr-4 py-3 rounded-2xl bg-canvas border border-subtle text-xs sm:text-sm text-primary placeholder:text-muted/60 focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
+                />
+              </div>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-semibold text-primary">
+            {/* Password Field */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold text-primary">
                   Password
                 </label>
-                <a href="#" className="text-[10px] text-muted hover:text-primary">
-                  Forgot?
+                <a href="#" className="text-[11px] text-muted hover:text-primary transition-colors">
+                  Forgot password?
                 </a>
               </div>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl bg-canvas border border-subtle text-xs text-primary focus:outline-none focus:ring-2 focus:ring-lime"
-              />
+              <div className="relative">
+                <Lock className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full pl-10 pr-11 py-3 rounded-2xl bg-canvas border border-subtle text-xs sm:text-sm text-primary placeholder:text-muted/60 focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted hover:text-primary transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
+            {/* Primary Action Button */}
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-2.5 rounded-xl bg-elevated !text-[#F7F5EE] font-semibold text-xs hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 shadow-sm mt-2 cursor-pointer disabled:opacity-60"
+              className="w-full py-3.5 rounded-2xl bg-elevated !text-[#F7F5EE] hover:opacity-95 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-xl mt-3 cursor-pointer disabled:opacity-50"
             >
-              <span>{isLoading ? "Signing in..." : "Continue"}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>{isLoading ? "Signing in..." : "Continue to Dashboard"}</span>
+              <ArrowRight className="w-4 h-4 text-[#C6F432]" />
             </button>
           </form>
 
-          <div className="text-center text-[11px] text-muted pt-2 border-t border-subtle flex items-center justify-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-lime" />
-            <span>Secure sign-in. Verified for HEC NSCT Evaluation.</span>
+          {/* Bottom Security Footer */}
+          <div className="text-center text-[11px] text-muted pt-4 border-t border-subtle flex items-center justify-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#C6F432]" />
+            <span>Authenticated via Supabase Auth • Data managed via Express backend</span>
           </div>
+
         </div>
       </div>
     </div>

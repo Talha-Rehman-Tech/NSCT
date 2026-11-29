@@ -1,0 +1,17 @@
+{
+  "profiles": {
+    "demo-user-1": {
+      "user_id": "demo-user-1",
+      "full_name": "Talha Rehman",
+      "email": "talharehman2567@gmail.com",
+      "phone_number": "+92 300 1234567",
+      "university": "COMSATS University Islamabad (CUI)",
+      "semester": "7th Semester",
+      "student_code": "CUI-2026",
+      "created_at": "2026-11-29T08:40:57.601Z"
+    }
+  },
+  "attempts": {},
+  "battle_rooms": {},
+  "battle_invites": {}
+}
