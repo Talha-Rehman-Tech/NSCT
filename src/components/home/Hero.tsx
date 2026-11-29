@@ -10,6 +10,7 @@ export function Hero() {
   const containerRef = useRef<HTMLDivElement>(null);
   const bgCardRef = useRef<HTMLDivElement>(null);
   const [activeCard, setActiveCard] = useState<"quiz" | "weightage">("quiz");
+  const [isPinned, setIsPinned] = useState(false);
 
   useEffect(() => {
     const revertEntrance = animateHero(containerRef);
@@ -17,6 +18,16 @@ export function Hero() {
       revertEntrance && revertEntrance();
     };
   }, []);
+
+  const handleSelectQuiz = () => {
+    setActiveCard("quiz");
+    setIsPinned(false);
+  };
+
+  const handleSelectWeightage = () => {
+    setActiveCard("weightage");
+    setIsPinned(true);
+  };
 
   return (
     <section ref={containerRef} className="relative pt-10 pb-16 md:pt-16 md:pb-24 overflow-hidden">
@@ -105,14 +116,16 @@ export function Hero() {
           {/* Right Column: Layered Interactive Hero Widget */}
           <div
             className="lg:col-span-5 relative flex flex-col items-center justify-center pt-2 sm:pt-0"
-            onMouseLeave={() => setActiveCard("quiz")}
+            onMouseLeave={() => {
+              if (!isPinned) setActiveCard("quiz");
+            }}
           >
             {/* Top Deck Switcher Pill (works on mobile and desktop) */}
             <div className="w-full flex items-center justify-between gap-2 mb-3 z-30 px-1">
               <div className="inline-flex items-center p-1 rounded-full bg-surface border border-subtle shadow-sm text-xs font-semibold">
                 <button
                   type="button"
-                  onClick={() => setActiveCard("quiz")}
+                  onClick={handleSelectQuiz}
                   className={`px-3 py-1 rounded-full transition-all text-xs flex items-center gap-1.5 ${
                     activeCard === "quiz"
                       ? "bg-elevated !text-[#F7F5EE] shadow-sm font-bold"
@@ -124,7 +137,7 @@ export function Hero() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveCard("weightage")}
+                  onClick={handleSelectWeightage}
                   className={`px-3 py-1 rounded-full transition-all text-xs flex items-center gap-1.5 ${
                     activeCard === "weightage"
                       ? "bg-elevated !text-[#F7F5EE] shadow-sm font-bold"
@@ -146,19 +159,29 @@ export function Hero() {
             {/* Layer 1: Interactive "Paper Weightage" Card */}
             <div
               ref={bgCardRef}
-              onMouseEnter={() => setActiveCard("weightage")}
-              onClick={() => setActiveCard(activeCard === "weightage" ? "quiz" : "weightage")}
+              onMouseEnter={() => {
+                if (!isPinned) setActiveCard("weightage");
+              }}
+              onClick={() => {
+                if (activeCard === "weightage") {
+                  setActiveCard("quiz");
+                  setIsPinned(false);
+                } else {
+                  setActiveCard("weightage");
+                  setIsPinned(true);
+                }
+              }}
               className={`hero-bg-card transition-all duration-300 cursor-pointer ${
                 activeCard === "weightage"
                   ? "relative sm:absolute sm:-top-4 sm:-right-4 w-full sm:w-72 z-30 scale-100 sm:scale-105 sm:-translate-y-2 border-lime ring-2 ring-lime/40 shadow-2xl opacity-100 bg-elevated text-elevated rounded-2xl p-5 mb-4 sm:mb-0"
-                  : "hidden sm:block absolute -top-4 -right-4 sm:-right-6 w-64 sm:w-72 z-0 opacity-80 border-subtle hover:z-30 hover:scale-105 hover:opacity-100 bg-elevated text-elevated rounded-2xl p-5 shadow-xl"
+                  : "hidden sm:block absolute -top-4 -right-4 sm:-right-6 w-64 sm:w-72 z-10 opacity-90 border-subtle hover:z-30 hover:scale-105 hover:opacity-100 bg-elevated text-elevated rounded-2xl p-5 shadow-xl"
               }`}
               title="Click or hover to bring Paper Weightage to the front"
             >
               <div className="text-[10px] font-mono tracking-wider text-muted uppercase font-bold mb-3 flex items-center justify-between">
                 <span>PAPER WEIGHTAGE</span>
                 <span className="text-[9px] font-mono text-lime font-bold">
-                  {activeCard === "weightage" ? "✓ ACTIVE (CLICK TO FLIP)" : "HOVER / CLICK"}
+                  {activeCard === "weightage" ? "✓ ACTIVE (PINNED)" : "HOVER / CLICK"}
                 </span>
               </div>
               <div className="space-y-2 text-xs">
@@ -228,7 +251,10 @@ export function Hero() {
             {/* Layer 2: Foreground Interactive Try One Now Card */}
             <div
               onClick={() => {
-                if (activeCard === "weightage") setActiveCard("quiz");
+                if (activeCard === "weightage") {
+                  setActiveCard("quiz");
+                  setIsPinned(false);
+                }
               }}
               className={`hero-quiz-card relative w-full flex justify-center transition-all duration-300 ${
                 activeCard === "weightage"

@@ -11,82 +11,36 @@ if (typeof window !== "undefined") {
  */
 
 export function animateHero(containerRef: React.RefObject<HTMLElement>) {
-  if (!containerRef.current) return;
+  if (!containerRef.current || typeof window === "undefined") return;
 
   const ctx = gsap.context(() => {
-    const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+    // Fast, lightweight, non-blocking entrance that never hides content
+    gsap.fromTo(
+      [".hero-badge", ".hero-title", ".hero-desc", ".hero-cta", ".hero-metric"],
+      { opacity: 0.6, y: 12 },
+      {
+        opacity: 1,
+        y: 0,
+        stagger: 0.04,
+        duration: 0.35,
+        ease: "power2.out",
+        clearProps: "all",
+      }
+    );
 
-    // 1. Badge entrance
-    tl.from(".hero-badge", {
-      opacity: 0,
-      y: -18,
-      duration: 0.6,
-    })
-      // 2. Main title reveal with slight upward spring
-      .from(
-        ".hero-title",
-        {
-          opacity: 0,
-          y: 32,
-          duration: 0.8,
-        },
-        "-=0.3"
-      )
-      // 3. Subtitle description
-      .from(
-        ".hero-desc",
-        {
-          opacity: 0,
-          y: 20,
-          duration: 0.6,
-        },
-        "-=0.4"
-      )
-      // 4. Dual CTA buttons
-      .from(
-        ".hero-cta",
-        {
-          opacity: 0,
-          scale: 0.94,
-          stagger: 0.1,
-          duration: 0.5,
-        },
-        "-=0.3"
-      )
-      // 5. 4 Metric stat counters
-      .from(
-        ".hero-metric",
-        {
-          opacity: 0,
-          y: 16,
-          stagger: 0.08,
-          duration: 0.5,
-        },
-        "-=0.2"
-      )
-      // 6. Right-column Layered Hero Cards (Background Weightage card + Foreground Quiz card)
-      .from(
-        ".hero-bg-card",
-        {
-          opacity: 0,
-          y: 40,
-          scale: 0.95,
-          duration: 0.8,
-          ease: "back.out(1.2)",
-        },
-        "-=0.5"
-      )
-      .from(
-        ".hero-quiz-card",
-        {
-          opacity: 0,
-          y: 50,
-          scale: 0.96,
-          duration: 0.9,
-          ease: "back.out(1.4)",
-        },
-        "-=0.6"
-      );
+    gsap.fromTo(
+      [".hero-bg-card", ".hero-quiz-card"],
+      { opacity: 0.8, y: 14, scale: 0.98 },
+      {
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        stagger: 0.06,
+        duration: 0.4,
+        ease: "power2.out",
+        clearProps: "all",
+      }
+    );
   }, containerRef);
 
   return () => ctx.revert();
