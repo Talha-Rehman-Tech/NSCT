@@ -268,7 +268,7 @@ function QuizArenaContent() {
                     onClick={() => handleSelectAnswer(idx)}
                     className={`w-full text-left p-4 rounded-2xl border transition-all duration-150 flex items-center justify-between text-xs sm:text-sm font-medium ${
                       isSelected
-                        ? "bg-[#e9fbc7] text-[#0d0f0c] border-[#a3e635] shadow-sm font-semibold dark:bg-lime/25 dark:text-elevated dark:border-lime"
+                        ? "bg-[#EBFCD0] text-[#0D0F0C] border-[#84CC16] shadow-sm font-semibold dark:bg-[#1A2612] dark:text-[#F7F5EE] dark:border-[#C6F432] dark:shadow-[0_0_20px_rgba(198,244,50,0.12)]"
                         : "bg-surface border-subtle hover:border-primary/60 hover:bg-canvas/40 text-primary"
                     }`}
                   >
@@ -276,18 +276,26 @@ function QuizArenaContent() {
                       <span
                         className={`w-6 h-6 rounded-lg font-mono font-bold text-xs flex items-center justify-center shrink-0 transition-colors ${
                           isSelected
-                            ? "bg-elevated text-lime dark:bg-lime dark:text-lime-dark"
+                            ? "bg-[#0D0F0C] text-[#C6F432] dark:bg-[#C6F432] dark:text-[#0D0F0C] font-black shadow-sm"
                             : "bg-canvas border border-subtle text-primary"
                         }`}
                       >
                         {letter}
                       </span>
-                      <span>{opt}</span>
+                      <span
+                        className={
+                          isSelected
+                            ? "text-[#0D0F0C] dark:text-[#F7F5EE] font-semibold"
+                            : "text-primary"
+                        }
+                      >
+                        {opt}
+                      </span>
                     </div>
 
                     {/* Checkmark icon pill on the right when selected */}
                     {isSelected && (
-                      <span className="w-5 h-5 rounded-full bg-elevated text-lime flex items-center justify-center shrink-0 dark:bg-lime dark:text-lime-dark">
+                      <span className="w-5 h-5 rounded-full bg-[#0D0F0C] text-[#C6F432] flex items-center justify-center shrink-0 dark:bg-[#C6F432] dark:text-[#0D0F0C] shadow-sm">
                         <Check className="w-3.5 h-3.5 stroke-[3]" />
                       </span>
                     )}
@@ -302,12 +310,12 @@ function QuizArenaContent() {
                 {hasSelectedCurrent ? (
                   <>
                     <span className="w-2 h-2 rounded-full bg-lime animate-pulse"></span>
-                    <span className="text-muted font-medium">Saved</span>
+                    <span className="text-muted dark:text-neutral-300 font-medium">Saved</span>
                   </>
                 ) : (
                   <>
                     <span className="w-2 h-2 rounded-full bg-subtle"></span>
-                    <span className="text-muted">Not answered yet</span>
+                    <span className="text-muted dark:text-neutral-400">Not answered yet</span>
                   </>
                 )}
               </div>
@@ -315,7 +323,7 @@ function QuizArenaContent() {
               {hasSelectedCurrent && (
                 <button
                   onClick={handleClearAnswer}
-                  className="text-muted hover:text-primary transition-colors text-xs underline underline-offset-4"
+                  className="text-muted dark:text-neutral-400 hover:text-red-500 dark:hover:text-red-400 transition-colors text-xs underline underline-offset-4"
                 >
                   Clear answer
                 </button>
@@ -325,7 +333,7 @@ function QuizArenaContent() {
           </div>
 
           {/* Navigation Controls below Question Card matching Video */}
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex items-center justify-between pt-3">
             <button
               onClick={handlePrev}
               disabled={currentIndex === 0}
@@ -335,13 +343,13 @@ function QuizArenaContent() {
               <span>Previous</span>
             </button>
 
-            <span className="hidden sm:inline text-[11px] font-mono text-muted">
+            <span className="hidden sm:inline text-[11px] font-mono text-muted dark:text-neutral-400">
               Keys: [A] - [D] to answer, [←] [→] to move
             </span>
 
             <button
               onClick={handleNext}
-              className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-elevated text-elevated text-xs sm:text-sm font-bold hover:opacity-90 transition-all shadow-md"
+              className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-elevated !text-[#F7F5EE] text-xs sm:text-sm font-bold hover:opacity-90 transition-all shadow-md border border-white/10"
             >
               <span>{currentIndex === questions.length - 1 ? "Submit →" : "Next →"}</span>
             </button>
@@ -355,7 +363,7 @@ function QuizArenaContent() {
               <h3 className="text-sm font-bold text-primary">
                 Questions
               </h3>
-              <span className="font-mono text-xs text-muted">
+              <span className="font-mono text-xs text-muted dark:text-neutral-400 font-medium">
                 {answeredCount}/{questions.length} answered
               </span>
             </div>
@@ -370,15 +378,18 @@ function QuizArenaContent() {
                 let btnStyle =
                   "h-10 rounded-xl font-mono text-xs font-bold transition-all flex items-center justify-center border ";
 
-                if (isCurrent) {
+                if (isCurrent && isAnswered) {
                   btnStyle +=
-                    "bg-elevated text-elevated border-elevated shadow-md ring-2 ring-lime";
+                    "bg-[#C6F432] text-[#0D0F0C] border-[#C6F432] ring-2 ring-white/60 dark:ring-white/40 font-black shadow-md";
+                } else if (isCurrent) {
+                  btnStyle +=
+                    "bg-elevated !text-[#F7F5EE] border-elevated shadow-md ring-2 ring-lime font-bold";
                 } else if (isAnswered) {
                   btnStyle +=
-                    "bg-lime text-lime-dark border-lime font-black shadow-sm";
+                    "bg-[#C6F432] text-[#0D0F0C] border-[#C6F432] font-black shadow-sm";
                 } else {
                   btnStyle +=
-                    "bg-surface border-subtle text-primary hover:border-primary hover:bg-canvas/50";
+                    "bg-surface border-subtle text-primary hover:border-primary hover:bg-canvas/50 font-semibold";
                 }
 
                 return (
@@ -394,18 +405,18 @@ function QuizArenaContent() {
             </div>
 
             {/* Legend at bottom matching Video */}
-            <div className="pt-4 border-t border-subtle space-y-2 text-xs">
+            <div className="pt-4 border-t border-subtle space-y-2.5 text-xs">
               <div className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded-md bg-lime"></span>
-                <span className="text-muted text-[11px]">Answered</span>
+                <span className="w-3.5 h-3.5 rounded-md bg-[#C6F432] shadow-sm"></span>
+                <span className="text-muted dark:text-neutral-300 text-[11px] font-medium">Answered</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-3.5 h-3.5 rounded-md bg-surface border border-subtle"></span>
-                <span className="text-muted text-[11px]">Not yet</span>
+                <span className="text-muted dark:text-neutral-300 text-[11px] font-medium">Not yet</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded-md bg-elevated"></span>
-                <span className="text-muted text-[11px]">Current</span>
+                <span className="w-3.5 h-3.5 rounded-md bg-elevated border border-lime ring-1 ring-lime/40"></span>
+                <span className="text-muted dark:text-neutral-300 text-[11px] font-medium">Current</span>
               </div>
             </div>
           </div>
