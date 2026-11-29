@@ -14,13 +14,26 @@ import {
   X,
   Sparkles,
   CheckCircle2,
+  Copy,
+  Hash,
 } from "lucide-react";
 import { usePulse } from "@/context/PulseContext";
 
 export function Navbar() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
   const { isDarkMode, toggleTheme, user, loadSampleProgress, sampleProgressLoaded } = usePulse();
+
+  const handleCopyCode = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (user.studentCode) {
+      navigator.clipboard.writeText(user.studentCode);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    }
+  };
 
   const navLinks = [
     { href: "/syllabus", label: "Syllabus", icon: BookOpen },
@@ -107,10 +120,29 @@ export function Navbar() {
             )}
           </button>
 
-          {/* Active Student Pill (Talha Rehman) */}
+          {/* Permanent Copyable Student Room Code Badge */}
+          {user.studentCode && (
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              className="px-2.5 py-1 rounded-full bg-elevated !text-[#C6F432] font-mono font-bold text-[11px] border border-subtle shadow-sm flex items-center gap-1.5 hover:scale-105 transition-all cursor-pointer"
+              title="Click to copy your permanent Student Room Code"
+            >
+              <Hash className="w-3 h-3 text-lime" />
+              <span>{user.studentCode}</span>
+              {copiedCode ? (
+                <span className="text-[10px] text-lime">✓ Copied</span>
+              ) : (
+                <Copy className="w-2.5 h-2.5 text-muted hover:text-lime" />
+              )}
+            </button>
+          )}
+
+          {/* Active Student Pill with Account Link */}
           <Link
-            href="/dashboard"
+            href="/account"
             className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-subtle bg-surface hover:border-primary shadow-sm transition-all"
+            title="Account & Profile Settings"
           >
             <div className="w-6 h-6 rounded-full bg-lime text-lime-dark font-mono font-bold text-xs flex items-center justify-center">
               {user.name.charAt(0)}

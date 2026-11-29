@@ -17,13 +17,45 @@ import {
   Bot,
   RotateCcw,
   BookOpen,
+  Copy,
+  Check,
+  Send,
+  AlertCircle,
+  Bell,
+  X,
 } from "lucide-react";
 import { BattleRoom, Question } from "@/types/nsct";
 import { createOrJoinBattle } from "@/services/nsctApi";
 import AiMistakeDryRun from "@/components/ai/AiMistakeDryRun";
+import { usePulse } from "@/context/PulseContext";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+
+interface IncomingInvite {
+  id: string;
+  sender_code: string;
+  sender_name: string;
+  sender_uni: string;
+  receiver_code: string;
+  subject_name: string;
+  room_code: string;
+  status: string;
+}
 
 export default function ArenaPage() {
+  const { user } = usePulse();
+  const myStudentCode = user.studentCode || "CUI-2026";
+
   const [roomCode, setRoomCode] = useState("NSCT-409");
+  const [friendCodeInput, setFriendCodeInput] = useState("");
+  const [isSendingInvite, setIsSendingInvite] = useState(false);
+  const [inviteStatusMsg, setInviteStatusMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  // Incoming Realtime / Simulated Invite State
+  const [incomingInvite, setIncomingInvite] = useState<IncomingInvite | null>(null);
+  const [isAcceptingInvite, setIsAcceptingInvite] = useState(false);
+
+  // Battle State
   const [battle, setBattle] = useState<BattleRoom | null>(null);
   const [isInBattle, setIsInBattle] = useState(false);
   const [currentQIndex, setCurrentQIndex] = useState(0);
@@ -37,6 +69,48 @@ export default function ArenaPage() {
   const [userAnswersMap, setUserAnswersMap] = useState<Record<string, { selected: number; isCorrect: boolean; timeSec: number }>>({});
   const [botAnswersMap, setBotAnswersMap] = useState<Record<string, { selected: number; isCorrect: boolean; timeSec: number }>>({});
 
+  // Copy Room Code
+  const handleCopyCode = () => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(myStudentCode);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    }
+  };
+
+  // Realtime subscription for incoming invites
+  useEffect(() => {
+    if (!myStudentCode) return;
+
+    if (isSupabaseConfigured()) {
+      try {
+        const channel = supabase
+          .channel(`incoming-invites-${myStudentCode}`)
+          .on(
+            "postgres_changes",
+            {
+              event: "INSERT",
+              schema: "public",
+              table: "battle_invites",
+              filter: `receiver_code=eq.${myStudentCode}`,
+            },
+            (payload) => {
+              if (payload.new && (payload.new as IncomingInvite).status === "PENDING") {
+                setIncomingInvite(payload.new as IncomingInvite);
+              }
+            }
+          )
+          .subscribe();
+
+        return () => {
+          supabase.removeChannel(channel);
+        };
+      } catch (err) {
+        console.warn("Realtime subscription fallback:", err);
+      }
+    }
+  }, [myStudentCode]);
+
   // Question Pace timer
   useEffect(() => {
     if (!isInBattle || battleFinished) return;
@@ -46,7 +120,119 @@ export default function ArenaPage() {
     return () => clearInterval(interval);
   }, [isInBattle, battleFinished, currentQIndex]);
 
-  // Start match
+  // Send 1v1 Invite to a friend's room code
+  const handleSendInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!friendCodeInput.trim()) return;
+
+    setIsSendingInvite(true);
+    setInviteStatusMsg(null);
+
+    try {
+      const res = await fetch("/api/battle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "INVITE_FRIEND",
+          senderCode: myStudentCode,
+          senderName: user.name || "Talha Rehman",
+          senderUni: user.university || "COMSATS University",
+          receiverCode: friendCodeInput.trim().toUpperCase(),
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to send invite");
+      }
+
+      setInviteStatusMsg({
+        type: "success",
+        text: `⚔️ Challenge dispatched to ${data.friendName || friendCodeInput.toUpperCase()}! Room: ${data.roomCode}`,
+      });
+      setRoomCode(data.roomCode);
+      setFriendCodeInput("");
+    } catch (err: any) {
+      setInviteStatusMsg({
+        type: "error",
+        text: err?.message || "Could not deliver challenge invite.",
+      });
+    } finally {
+      setIsSendingInvite(false);
+    }
+  };
+
+  // Accept incoming invite
+  const handleAcceptInvite = async () => {
+    if (!incomingInvite) return;
+    setIsAcceptingInvite(true);
+
+    try {
+      const res = await fetch("/api/battle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "ACCEPT_INVITE",
+          inviteId: incomingInvite.id,
+          roomCode: incomingInvite.room_code,
+        }),
+      });
+
+      const data = await res.json();
+      const questions = data.room?.questions || [];
+
+      setBattle({
+        id: `battle-${Date.now()}`,
+        code: incomingInvite.room_code,
+        opponentName: incomingInvite.sender_name,
+        opponentAvatar: "🎓",
+        opponentCampus: incomingInvite.sender_uni,
+        isBot: false,
+        questions: questions.length > 0 ? questions : (await createOrJoinBattle("ROOM-DEFAULT", true)).questions,
+        userCurrentIndex: 0,
+        opponentCurrentIndex: 0,
+        userScore: 0,
+        opponentScore: 0,
+        userAnswers: {},
+        opponentAnswers: {},
+        isFinished: false,
+      });
+
+      setIncomingInvite(null);
+      setIsInBattle(true);
+      setCurrentQIndex(0);
+      setSelectedAns(null);
+      setQElapsedSec(0);
+      setUserScore(0);
+      setBotScore(0);
+      setBattleFinished(false);
+      setUserAnswersMap({});
+      setBotAnswersMap({});
+    } catch (err) {
+      console.error("Accept invite error:", err);
+    } finally {
+      setIsAcceptingInvite(false);
+    }
+  };
+
+  // Decline incoming invite
+  const handleDeclineInvite = async () => {
+    if (!incomingInvite) return;
+    try {
+      await fetch("/api/battle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "DECLINE_INVITE",
+          inviteId: incomingInvite.id,
+          roomCode: incomingInvite.room_code,
+        }),
+      });
+    } catch {}
+    setIncomingInvite(null);
+  };
+
+  // Start match (Bot or direct Room code)
   const handleStartMatch = async (isBotMatch: boolean) => {
     const room = await createOrJoinBattle(roomCode, isBotMatch);
     setBattle(room);
@@ -59,6 +245,20 @@ export default function ArenaPage() {
     setBattleFinished(false);
     setUserAnswersMap({});
     setBotAnswersMap({});
+  };
+
+  // Quick Demo Simulator: allow testers to test receiving an invite instantly
+  const handleSimulateIncomingInvite = () => {
+    setIncomingInvite({
+      id: `sim-inv-${Date.now()}`,
+      sender_code: "FAST-4091",
+      sender_name: "Hamza Tariq",
+      sender_uni: "FAST-NUCES (Lahore)",
+      receiver_code: myStudentCode,
+      subject_name: "NSCT 1v1 Peer Sprint",
+      room_code: `BATTLE-${Math.floor(1000 + Math.random() * 9000)}`,
+      status: "PENDING",
+    });
   };
 
   const currentQ: Question = battle?.questions[currentQIndex] || {
@@ -87,7 +287,7 @@ export default function ArenaPage() {
     const newUserScore = userScore + pointsGained;
     setUserScore(newUserScore);
 
-    // Simulate opponent choice (75% bot accuracy, random 15-40s)
+    // Simulate opponent choice (70% peer/bot accuracy, random 15-40s)
     const botCorrect = Math.random() > 0.3;
     const botSelected = botCorrect ? currentQ.correctOptionIndex : (currentQ.correctOptionIndex + 1) % 4;
     const botTime = Math.floor(Math.random() * 25) + 15;
@@ -104,7 +304,7 @@ export default function ArenaPage() {
       [currentQ.id]: { selected: botSelected, isCorrect: botCorrect, timeSec: botTime },
     }));
 
-    // Auto advance after 1.5s
+    // Auto advance after 1.4s
     setTimeout(() => {
       if (battle && currentQIndex < battle.questions.length - 1) {
         setCurrentQIndex((prev) => prev + 1);
@@ -122,7 +322,57 @@ export default function ArenaPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10 relative">
+      {/* FLOATING REALTIME CHALLENGE TOAST (bg-elevated with !text-[#F7F5EE]) */}
+      {incomingInvite && (
+        <div className="fixed bottom-6 right-6 z-50 max-w-md w-full animate-in slide-in-from-bottom duration-300">
+          <div className="bg-elevated !text-[#F7F5EE] rounded-3xl p-5 border border-subtle shadow-2xl space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-lime/20 text-lime flex items-center justify-center font-bold">
+                  ⚔️
+                </div>
+                <div>
+                  <h4 className="text-sm font-black !text-[#F7F5EE] tracking-tight">
+                    1v1 Battle Invite!
+                  </h4>
+                  <p className="text-[11px] !text-[#F7F5EE]/75">
+                    {incomingInvite.sender_name} ({incomingInvite.sender_uni})
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={handleDeclineInvite}
+                className="text-muted hover:!text-[#F7F5EE] p-1 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="text-xs !text-[#F7F5EE]/90 leading-relaxed font-mono bg-canvas/10 p-2.5 rounded-xl border border-white/10">
+              Challenged your room <span className="text-lime font-bold">{myStudentCode}</span> to a 5-MCQ sprint duel!
+            </div>
+
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                onClick={handleAcceptInvite}
+                disabled={isAcceptingInvite}
+                className="flex-1 py-2.5 rounded-xl bg-lime text-lime-dark font-black text-xs hover:opacity-95 transition-opacity flex items-center justify-center gap-1.5 shadow-lime-glow"
+              >
+                <Zap className="w-3.5 h-3.5 fill-lime-dark text-lime-dark" />
+                <span>{isAcceptingInvite ? "Connecting..." : "Accept & Duel"}</span>
+              </button>
+              <button
+                onClick={handleDeclineInvite}
+                className="px-4 py-2.5 rounded-xl bg-surface/20 hover:bg-surface/30 !text-[#F7F5EE] font-bold text-xs transition-colors border border-white/10"
+              >
+                Decline
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Page Header */}
       <div className="text-center max-w-2xl mx-auto space-y-3">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-surface border border-subtle text-primary shadow-sm">
@@ -138,58 +388,146 @@ export default function ArenaPage() {
       </div>
 
       {!isInBattle ? (
-        /* Matchmaking & Room Code Lobby */
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-          {/* Card 1: Instant Match vs Campus Bot */}
-          <div className="bg-surface interactive-card card-spotlight rounded-3xl p-7 border border-subtle shadow-editorial flex flex-col justify-between space-y-6 hover:shadow-xl hover:border-lime/40">
-            <div className="space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-canvas border border-subtle flex items-center justify-center text-primary">
-                <Bot className="w-6 h-6 text-lime" />
+        <div className="max-w-4xl mx-auto space-y-8">
+          {/* USER'S PERMANENT STUDENT CODE BANNER */}
+          <div className="bg-surface rounded-3xl p-6 sm:p-7 border border-subtle shadow-editorial flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <span className="text-[11px] font-mono font-bold text-muted uppercase tracking-wider">
+                Your Permanent Campus Student Code
+              </span>
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-2xl sm:text-3xl font-black text-primary tracking-tight">
+                  {myStudentCode}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyCode}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-canvas border border-subtle text-xs font-mono font-bold text-primary hover:border-lime transition-colors"
+                >
+                  {copiedCode ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-lime" />
+                      <span className="text-lime">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5 text-muted" />
+                      <span>Copy Code</span>
+                    </>
+                  )}
+                </button>
               </div>
-              <h3 className="text-xl font-bold text-primary">Instant Match vs. Campus Bot</h3>
-              <p className="text-xs text-muted leading-relaxed">
-                Play immediately without waiting. Test your speed against an AI bot calibrated to average national NSCT percentile pacing.
+              <p className="text-xs text-muted">
+                Share this permanent room code with classmates so they can invite you to duels anytime.
               </p>
             </div>
 
+            {/* Quick Demo Simulator Button for Evaluators */}
             <button
-              onClick={() => handleStartMatch(true)}
-              className="w-full py-3.5 rounded-2xl bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-opacity shadow-lime-glow flex items-center justify-center gap-2"
+              onClick={handleSimulateIncomingInvite}
+              type="button"
+              className="text-xs font-mono font-bold px-3.5 py-2 rounded-xl bg-canvas border border-subtle text-muted hover:text-primary hover:border-primary transition-all flex items-center gap-1.5 self-start sm:self-center"
+              title="Click to simulate a real-time incoming 1v1 duel challenge from a peer"
             >
-              <Zap className="w-4 h-4 fill-lime-dark text-lime-dark" />
-              <span>Instant Match vs. Campus Bot</span>
+              <Bell className="w-3.5 h-3.5 text-lime" />
+              <span>Simulate Peer Challenge</span>
             </button>
           </div>
 
-          {/* Card 2: Create / Join Room Code */}
-          <div className="bg-surface interactive-card card-spotlight rounded-3xl p-7 border border-subtle shadow-editorial flex flex-col justify-between space-y-6 hover:shadow-xl hover:border-lime/40">
-            <div className="space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-canvas border border-subtle flex items-center justify-center text-primary">
-                <Users className="w-6 h-6 text-lime" />
-              </div>
-              <h3 className="text-xl font-bold text-primary">Join Custom Room Code</h3>
-              <p className="text-xs text-muted leading-relaxed">
-                Share a code with your class group or campus peer to duel on identical weighted questions.
-              </p>
+          {/* THREE MATCHMAKING TILES */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Card 1: 1v1 Friend Room Code Invite */}
+            <div className="bg-surface interactive-card card-spotlight rounded-3xl p-6 border border-subtle shadow-editorial flex flex-col justify-between space-y-5 hover:shadow-xl hover:border-lime/40">
+              <div className="space-y-3">
+                <div className="w-10 h-10 rounded-2xl bg-canvas border border-subtle flex items-center justify-center text-primary">
+                  <Send className="w-5 h-5 text-lime" />
+                </div>
+                <h3 className="text-lg font-bold text-primary">Challenge Campus Friend</h3>
+                <p className="text-xs text-muted leading-relaxed">
+                  Enter your friend&apos;s Room Code (e.g., <code className="text-primary font-mono font-bold">FAST-4091</code>, <code className="text-primary font-mono font-bold">NUST-1042</code>).
+                </p>
 
-              <div className="pt-2">
-                <label className="block text-[11px] font-mono text-muted mb-1 uppercase">Room Code</label>
-                <input
-                  type="text"
-                  value={roomCode}
-                  onChange={(e) => setRoomCode(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-subtle font-mono text-sm font-bold text-primary focus:outline-none focus:ring-2 focus:ring-lime"
-                />
+                <form onSubmit={handleSendInvite} className="space-y-2 pt-1">
+                  <input
+                    type="text"
+                    placeholder="e.g. FAST-4091"
+                    value={friendCodeInput}
+                    onChange={(e) => setFriendCodeInput(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl bg-canvas border border-subtle font-mono text-xs uppercase font-bold text-primary placeholder:text-muted/50 focus:outline-none focus:ring-2 focus:ring-lime"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isSendingInvite || !friendCodeInput.trim()}
+                    className="w-full py-2.5 rounded-xl bg-lime text-lime-dark font-black text-xs hover:opacity-95 transition-opacity disabled:opacity-50 flex items-center justify-center gap-1.5"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{isSendingInvite ? "Sending..." : "Send 1v1 Request"}</span>
+                  </button>
+                </form>
+
+                {inviteStatusMsg && (
+                  <div
+                    className={`text-[11px] p-2.5 rounded-xl font-mono leading-tight ${
+                      inviteStatusMsg.type === "success"
+                        ? "bg-lime/10 text-primary border border-lime/30"
+                        : "bg-red-500/10 text-red-500 border border-red-500/20"
+                    }`}
+                  >
+                    {inviteStatusMsg.text}
+                  </div>
+                )}
               </div>
             </div>
 
-            <button
-              onClick={() => handleStartMatch(false)}
-              className="w-full py-3.5 rounded-2xl bg-elevated !text-[#F7F5EE] font-extrabold text-xs sm:text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 shadow-sm"
-            >
-              <span className="!text-[#F7F5EE]">Join Room: {roomCode}</span>
-              <ArrowRight className="w-4 h-4 !text-[#F7F5EE]" />
-            </button>
+            {/* Card 2: Instant Match vs Campus Bot */}
+            <div className="bg-surface interactive-card card-spotlight rounded-3xl p-6 border border-subtle shadow-editorial flex flex-col justify-between space-y-5 hover:shadow-xl hover:border-lime/40">
+              <div className="space-y-3">
+                <div className="w-10 h-10 rounded-2xl bg-canvas border border-subtle flex items-center justify-center text-primary">
+                  <Bot className="w-5 h-5 text-lime" />
+                </div>
+                <h3 className="text-lg font-bold text-primary">Instant Match vs. Bot</h3>
+                <p className="text-xs text-muted leading-relaxed">
+                  Play immediately without waiting. Test your speed against an AI bot calibrated to national NSCT percentile pacing.
+                </p>
+              </div>
+
+              <button
+                onClick={() => handleStartMatch(true)}
+                className="w-full py-2.5 rounded-xl bg-elevated !text-[#F7F5EE] font-extrabold text-xs hover:opacity-90 transition-opacity shadow-sm flex items-center justify-center gap-1.5"
+              >
+                <Zap className="w-3.5 h-3.5 !text-[#F7F5EE]" />
+                <span className="!text-[#F7F5EE]">Play vs Campus Bot</span>
+              </button>
+            </div>
+
+            {/* Card 3: Join Custom Room Code */}
+            <div className="bg-surface interactive-card card-spotlight rounded-3xl p-6 border border-subtle shadow-editorial flex flex-col justify-between space-y-5 hover:shadow-xl hover:border-lime/40">
+              <div className="space-y-3">
+                <div className="w-10 h-10 rounded-2xl bg-canvas border border-subtle flex items-center justify-center text-primary">
+                  <Users className="w-5 h-5 text-lime" />
+                </div>
+                <h3 className="text-lg font-bold text-primary">Join Room by Code</h3>
+                <p className="text-xs text-muted leading-relaxed">
+                  Have a specific duel code from a group or friend? Enter it to duel on identical weighted questions.
+                </p>
+
+                <div className="space-y-2 pt-1">
+                  <input
+                    type="text"
+                    value={roomCode}
+                    onChange={(e) => setRoomCode(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl bg-canvas border border-subtle font-mono text-xs uppercase font-bold text-primary focus:outline-none focus:ring-2 focus:ring-lime"
+                  />
+                  <button
+                    onClick={() => handleStartMatch(false)}
+                    className="w-full py-2.5 rounded-xl bg-canvas border border-subtle hover:border-primary text-primary font-bold text-xs transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    <span>Join Room</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       ) : !battleFinished ? (
@@ -205,7 +543,7 @@ export default function ArenaPage() {
             {/* You Bar */}
             <div className="space-y-1">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-primary">You (Talha Rehman)</span>
+                <span className="text-primary">You ({user.name || "Talha Rehman"})</span>
                 <span className="font-mono text-lime font-black">{userScore} pts</span>
               </div>
               <div className="w-full bg-canvas h-2.5 rounded-full overflow-hidden border border-subtle">
@@ -292,20 +630,20 @@ export default function ArenaPage() {
         /* SIDE-BY-SIDE PEER DEBRIEF POST-MATCH VIEW */
         <div className="max-w-4xl mx-auto space-y-8">
           {/* Victory / Result Banner */}
-          <div className="bg-elevated text-elevated rounded-3xl p-8 border border-subtle shadow-2xl text-center space-y-3 relative overflow-hidden">
+          <div className="bg-elevated rounded-3xl p-8 border border-subtle shadow-2xl text-center space-y-3 relative overflow-hidden">
             <div className="text-4xl mb-2">{userScore >= botScore ? "🏆" : "🤝"}</div>
-            <h2 className="text-3xl font-black text-elevated">
+            <h2 className="text-3xl font-black !text-[#F7F5EE]">
               {userScore >= botScore ? "Victory! You Outpaced Your Opponent" : "Good Battle! Debrief Below"}
             </h2>
             <div className="flex items-center justify-center gap-8 font-mono text-lg pt-2">
               <div>
-                <div className="text-xs text-muted uppercase">Your Score</div>
+                <div className="text-xs !text-[#F7F5EE]/70 uppercase">Your Score</div>
                 <div className="text-2xl font-black text-lime">{userScore} pts</div>
               </div>
-              <div className="text-2xl text-muted font-light">vs</div>
+              <div className="text-2xl !text-[#F7F5EE]/50 font-light">vs</div>
               <div>
-                <div className="text-xs text-muted uppercase">{battle?.opponentName}</div>
-                <div className="text-2xl font-black text-elevated">{botScore} pts</div>
+                <div className="text-xs !text-[#F7F5EE]/70 uppercase">{battle?.opponentName}</div>
+                <div className="text-2xl font-black !text-[#F7F5EE]">{botScore} pts</div>
               </div>
             </div>
 

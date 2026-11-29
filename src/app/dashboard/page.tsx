@@ -176,54 +176,61 @@ export default function DashboardPage() {
           </div>
 
           <div className="text-xs font-mono text-muted bg-canvas px-3 py-1.5 rounded-full border border-subtle">
-            {revisionTasks.filter((t) => t.isCompleted).length} of {revisionTasks.length} Completed
+            {revisionTasks.filter((t) => t.isCompleted || t.completed).length} of {revisionTasks.length} Completed
           </div>
         </div>
 
         {/* Actionable Tasks List */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {revisionTasks.map((task) => (
-            <div
-              key={task.id}
-              onClick={() => toggleRevisionTask(task.id)}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${
-                task.isCompleted
-                  ? "bg-canvas border-subtle opacity-75"
-                  : "bg-surface border-subtle hover:border-primary shadow-sm"
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={task.isCompleted}
-                onChange={() => {}}
-                className="w-4 h-4 mt-1 rounded text-lime focus:ring-lime cursor-pointer"
-              />
-              <div className="space-y-1 flex-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono font-bold text-muted uppercase">
-                    {task.day} • {task.subjectName}
-                  </span>
-                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-canvas border border-subtle text-primary">
-                    {task.questionCount} MCQs
-                  </span>
-                </div>
-                <h4
-                  className={`text-sm font-bold ${
-                    task.isCompleted ? "line-through text-muted" : "text-primary"
-                  }`}
-                >
-                  {task.topic}
-                </h4>
-                <p className="text-xs text-muted leading-relaxed">{task.description}</p>
-                {task.reason && (
-                  <div className="text-[10px] font-mono text-alert-amber pt-1 flex items-center gap-1">
-                    <AlertTriangle className="w-3 h-3" />
-                    <span>{task.reason}</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {revisionTasks.map((task) => {
+            const isDone = Boolean(task.isCompleted || task.completed);
+            const subTitle = task.subject || task.subjectName || "Core Competency";
+            const detailText = task.actionText || task.description || "";
+            const badgeText = task.estimatedMin ? `${task.estimatedMin}m drill` : `${task.questionCount || 15} MCQs`;
+
+            return (
+              <div
+                key={task.id}
+                onClick={() => toggleRevisionTask(task.id)}
+                className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${
+                  isDone
+                    ? "bg-canvas border-subtle opacity-75"
+                    : "bg-surface border-subtle hover:border-primary shadow-sm"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={isDone}
+                  onChange={() => {}}
+                  className="w-4 h-4 mt-1 rounded text-lime focus:ring-lime cursor-pointer"
+                />
+                <div className="space-y-1 flex-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-mono font-bold text-muted uppercase">
+                      {task.day ? `${task.day} • ` : ""}{subTitle}
+                    </span>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-canvas border border-subtle text-primary">
+                      {badgeText}
+                    </span>
                   </div>
-                )}
+                  <h4
+                    className={`text-sm font-bold ${
+                      isDone ? "line-through text-muted" : "text-primary"
+                    }`}
+                  >
+                    {task.topic}
+                  </h4>
+                  <p className="text-xs text-muted leading-relaxed">{detailText}</p>
+                  {task.reason && (
+                    <div className="text-[10px] font-mono text-alert-amber pt-1 flex items-center gap-1">
+                      <AlertTriangle className="w-3 h-3" />
+                      <span>{task.reason}</span>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

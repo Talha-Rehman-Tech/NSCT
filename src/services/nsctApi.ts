@@ -205,7 +205,11 @@ export async function explainMistakeWithAi(params: {
     const res = await fetch("/api/explain-mistake", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(params),
+      body: JSON.stringify({
+        ...params,
+        question: params.questionText,
+        chosenOption: params.selectedOption,
+      }),
     });
 
     if (res.ok) {

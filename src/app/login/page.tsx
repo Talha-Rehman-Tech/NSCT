@@ -5,28 +5,100 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, ArrowRight, Sparkles, ShieldCheck } from "lucide-react";
 import { usePulse } from "@/context/PulseContext";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { loginDemoStudent } = usePulse();
+  const { loginDemoStudent, setStudentProfile, user } = usePulse();
   const [email, setEmail] = useState("talharehman2567@gmail.com");
   const [password, setPassword] = useState("••••••••");
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleDemoBypass = () => {
     loginDemoStudent();
     router.push("/dashboard");
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleGoogleLogin = async () => {
+    if (!isSupabaseConfigured()) {
+      handleDemoBypass();
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (error) throw error;
+    } catch (err: any) {
+      console.error("[Google Login Error]:", err);
+      setErrorMessage(err.message || "Google sign-in failed. You can use Demo Student bypass.");
+      setIsLoading(false);
+    }
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    loginDemoStudent();
-    router.push("/dashboard");
+    setIsLoading(true);
+    setErrorMessage(null);
+
+    if (!isSupabaseConfigured()) {
+      loginDemoStudent();
+      router.push("/dashboard");
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) throw error;
+
+      if (data?.user) {
+        // Check profile
+        const res = await fetch(`/api/profile?userId=${data.user.id}`);
+        const resJson = await res.json();
+        if (resJson?.profile?.student_code) {
+          const p = resJson.profile;
+          setStudentProfile({
+            id: data.user.id,
+            name: p.full_name || user.name,
+            email: p.email || email,
+            role: "Student (HEC NSCT Candidate)",
+            campus: p.university || "HEC University",
+            university: p.university || "HEC University",
+            semester: p.semester || "7th Semester",
+            phoneNumber: p.phone_number || "",
+            studentCode: p.student_code,
+          });
+          router.push("/dashboard");
+          return;
+        } else {
+          router.push("/onboarding");
+          return;
+        }
+      }
+
+      router.push("/dashboard");
+    } catch (err: any) {
+      console.error("[Login Error]:", err);
+      setErrorMessage(err.message || "Sign-in failed. Please check credentials or use Demo Student bypass.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="w-full max-w-4xl bg-surface rounded-3xl border border-subtle shadow-editorial overflow-hidden grid grid-cols-1 md:grid-cols-12">
-        {/* Left Dark Card (#0D0F0C) matching mockup */}
+        {/* Left Dark Card (#0D0F0C) */}
         <div className="md:col-span-6 bg-elevated text-elevated p-8 sm:p-10 flex flex-col justify-between border-r border-subtle relative overflow-hidden">
           <div className="absolute -left-12 -top-12 w-48 h-48 bg-lime/10 rounded-full blur-2xl pointer-events-none" />
 
@@ -36,7 +108,7 @@ export default function LoginPage() {
               <span>WELCOME BACK</span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-black text-elevated leading-tight">
+            <h1 className="text-3xl sm:text-4xl font-black !text-[#F7F5EE] leading-tight">
               Pick up where you{" "}
               <span className="text-elevated bg-lime px-2 py-0.5 rounded-md inline-block">
                 left off.
@@ -52,15 +124,15 @@ export default function LoginPage() {
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="w-4 h-4 text-lime shrink-0 mt-0.5" />
                 <div>
-                  <div className="text-xs font-bold text-elevated">Resume unfinished sets</div>
-                  <div className="text-[11px] text-muted">Answers and pacing telemetry are saved as you go.</div>
+                  <div className="text-xs font-bold !text-[#F7F5EE]">Permanent Student Room Code</div>
+                  <div className="text-[11px] text-muted">Join synced 1v1 Arena duels with peers.</div>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="w-4 h-4 text-lime shrink-0 mt-0.5" />
                 <div>
-                  <div className="text-xs font-bold text-elevated">Track completion & accuracy</div>
+                  <div className="text-xs font-bold !text-[#F7F5EE]">Track completion & accuracy</div>
                   <div className="text-[11px] text-muted">Only correct answers count toward your NSCT readiness.</div>
                 </div>
               </div>
@@ -68,7 +140,7 @@ export default function LoginPage() {
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="w-4 h-4 text-lime shrink-0 mt-0.5" />
                 <div>
-                  <div className="text-xs font-bold text-elevated">Revise weak topics</div>
+                  <div className="text-xs font-bold !text-[#F7F5EE]">Revise weak topics</div>
                   <div className="text-[11px] text-muted">AI flags topics with &lt;60% accuracy or &gt;60s latency.</div>
                 </div>
               </div>
@@ -98,21 +170,21 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Right Form Card with Judge-Proof Demo Bypass */}
+        {/* Right Form Card */}
         <div className="md:col-span-6 p-8 sm:p-10 flex flex-col justify-between space-y-6">
-          {/* CRITICAL: Judge-Proof 1-Click Demo Bypass Banner */}
-          <div className="p-4 rounded-2xl bg-canvas border-2 border-dashed border-lime space-y-2 text-center">
+          {/* Judge-Proof 1-Click Demo Bypass Banner */}
+          <div className="p-3.5 rounded-2xl bg-canvas border border-subtle space-y-1.5 text-center">
             <div className="flex items-center justify-center gap-1.5 text-xs font-mono font-bold text-primary">
-              <Sparkles className="w-4 h-4 text-lime" />
+              <Sparkles className="w-3.5 h-3.5 text-lime" />
               <span>EVALUATOR & JUDGE BYPASS</span>
             </div>
             <p className="text-[11px] text-muted">
-              Instantly enter the platform as student <strong>Talha Rehman</strong> with pre-loaded test data and telemetry.
+              Instantly enter as <strong>Talha (CUI-2026)</strong> with pre-loaded mock telemetry.
             </p>
             <button
               type="button"
               onClick={handleDemoBypass}
-              className="w-full py-3 px-4 rounded-xl bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-all shadow-lime-glow flex items-center justify-center gap-2"
+              className="w-full py-2.5 px-4 rounded-xl bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Continue as Demo Student (Instant Access)</span>
               <ArrowRight className="w-4 h-4" />
@@ -132,12 +204,19 @@ export default function LoginPage() {
             </Link>
           </div>
 
+          {errorMessage && (
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-600 dark:text-red-400">
+              {errorMessage}
+            </div>
+          )}
+
           <form onSubmit={handleLogin} className="space-y-4 max-w-sm mx-auto w-full">
             {/* Google Sign In */}
             <button
               type="button"
-              onClick={handleDemoBypass}
-              className="w-full py-2.5 px-4 rounded-xl border border-subtle bg-surface hover:bg-canvas text-xs font-bold text-primary flex items-center justify-center gap-2 shadow-sm transition-colors"
+              onClick={handleGoogleLogin}
+              disabled={isLoading}
+              className="w-full py-2.5 px-4 rounded-xl border border-subtle bg-surface hover:bg-canvas text-xs font-bold text-primary flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path
@@ -175,7 +254,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl bg-surface border border-subtle text-xs text-primary focus:outline-none focus:ring-2 focus:ring-lime"
+                className="w-full px-3.5 py-2 rounded-xl bg-canvas border border-subtle text-xs text-primary focus:outline-none focus:ring-2 focus:ring-lime"
               />
             </div>
 
@@ -193,15 +272,16 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl bg-surface border border-subtle text-xs text-primary focus:outline-none focus:ring-2 focus:ring-lime"
+                className="w-full px-3.5 py-2 rounded-xl bg-canvas border border-subtle text-xs text-primary focus:outline-none focus:ring-2 focus:ring-lime"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-elevated text-elevated font-semibold text-xs hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 shadow-sm mt-2"
+              disabled={isLoading}
+              className="w-full py-2.5 rounded-xl bg-elevated !text-[#F7F5EE] font-semibold text-xs hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 shadow-sm mt-2 cursor-pointer disabled:opacity-60"
             >
-              <span>Continue</span>
+              <span>{isLoading ? "Signing in..." : "Continue"}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </form>

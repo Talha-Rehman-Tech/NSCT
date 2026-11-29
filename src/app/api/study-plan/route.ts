@@ -1,130 +1,150 @@
 import { NextRequest, NextResponse } from "next/server";
-import { RevisionTask } from "@/types/nsct";
-import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
 
-const DEFAULT_REVISION_TASKS: RevisionTask[] = [
+interface StudyPlanRequest {
+  completedQuestions?: number;
+  wrongAnswers?: Array<{ id?: string; subject?: string; topic?: string; question?: string }>;
+  slowLogs?: Array<{ id?: string; subject?: string; topic?: string; timeSpentSec?: number }>;
+  unvisitedTopics?: string[];
+  weakSubjectIds?: string[];
+}
+
+export interface ActionableStudyTask {
+  id: string;
+  subject: string;
+  topic: string;
+  actionText: string;
+  estimatedMin: number;
+  completed: boolean;
+  day?: string;
+  subjectName?: string;
+  description?: string;
+  questionCount?: number;
+  isCompleted?: boolean;
+}
+
+const DETERMINISTIC_FALLBACK_TASKS: ActionableStudyTask[] = [
   {
-    id: "rev-task-1",
+    id: "task-1",
+    subject: "Databases",
+    subjectName: "Databases",
+    topic: "SQL 3-Valued Logic & Concurrency Control",
+    actionText: "Review NULL comparison behavior in WHERE filters, and drill Two-Phase Locking (2PL) conflict serializability with 15 timed questions.",
+    description: "Review NULL comparison behavior in WHERE filters, and drill Two-Phase Locking (2PL) conflict serializability with 15 timed questions.",
+    estimatedMin: 20,
+    questionCount: 15,
+    completed: false,
+    isCompleted: false,
     day: "Day 1",
-    subjectId: "databases",
-    subjectName: "Databases",
-    topic: "SQL Joins & Three-Valued Logic",
-    description: "Review Inner vs Outer joins, NULL handling in 3VL, and practice 15 timed MCQs under 60s benchmark.",
-    questionCount: 15,
-    isCompleted: false,
-    reason: "Accuracy dropped below 35% on previous diagnostic attempt.",
   },
   {
-    id: "rev-task-2",
-    day: "Day 2",
-    subjectId: "prog-fund",
+    id: "task-2",
+    subject: "Programming Fundamentals",
     subjectName: "Programming Fundamentals",
-    topic: "Pointers, References & Dynamic Memory",
-    description: "Drill pointer arithmetic (`ptr + 2`, `ptr2 - ptr1`) and malloc/new lifecycle questions.",
+    topic: "Pointer Arithmetic & Memory Bounds",
+    actionText: "Practice dereferencing precedence (`*ptr++` vs `(*ptr)++`) and heap deallocation invariants under 60-second time limits.",
+    description: "Practice dereferencing precedence (`*ptr++` vs `(*ptr)++`) and heap deallocation invariants under 60-second time limits.",
+    estimatedMin: 25,
     questionCount: 20,
+    completed: false,
     isCompleted: false,
-    reason: "Pacing exceeded 60s target on pointer dereferencing items.",
+    day: "Day 2",
   },
   {
-    id: "rev-task-3",
-    day: "Day 3",
-    subjectId: "databases",
-    subjectName: "Databases",
-    topic: "ACID Properties & Two-Phase Locking (2PL)",
-    description: "Study growing vs shrinking phase invariants to master conflict serializability.",
+    id: "task-3",
+    subject: "Problem Solving & Analytical Skills",
+    subjectName: "Problem Solving & Analytical Skills",
+    topic: "Master Theorem & Asymptotic Bounds",
+    actionText: "Solve 10 recurrence relation equations covering Cases 1, 2, and 3 to secure speed in the 20% weightage domain.",
+    description: "Solve 10 recurrence relation equations covering Cases 1, 2, and 3 to secure speed in the 20% weightage domain.",
+    estimatedMin: 20,
     questionCount: 12,
+    completed: false,
     isCompleted: false,
-    reason: "Flagged high-risk conceptual confusion in concurrency control.",
-  },
-  {
-    id: "rev-task-4",
-    day: "Day 4",
-    subjectId: "os",
-    subjectName: "Operating Systems",
-    topic: "Coffman Deadlock Conditions & Banker's Algorithm",
-    description: "Review resource allocation graphs and safe sequence calculation procedures.",
-    questionCount: 10,
-    isCompleted: false,
-    reason: "Mastered baseline verification drill.",
-  },
-  {
-    id: "rev-task-5",
-    day: "Day 5",
-    subjectId: "dsa",
-    subjectName: "Data Structures & Algorithms",
-    topic: "Hash Table Collisions & Asymptotic Big-O Bounds",
-    description: "Compare open addressing (linear/quadratic probing) with separate chaining worst-case bounds.",
-    questionCount: 18,
-    isCompleted: false,
-    reason: "Frequent mistakes identified on collision resolution worst-case Big-O questions.",
-  },
-  {
-    id: "rev-task-6",
-    day: "Day 6",
-    subjectId: "networks-cloud",
-    subjectName: "Computer Networks & Cloud",
-    topic: "TCP 3-Way Handshake, Flow Control & CIDR Subnetting",
-    description: "Calculate subnet masks (/24, /27) and trace SYN, SYN-ACK, ACK sequence transitions.",
-    questionCount: 15,
-    isCompleted: false,
-    reason: "Subnetting calculations exceeded 75 seconds per MCQ in last mock exam.",
-  },
-  {
-    id: "rev-task-7",
-    day: "Day 7",
-    subjectId: "software-eng",
-    subjectName: "Software Engineering",
-    topic: "Design Patterns (Singleton, Factory) & Agile Sprints",
-    description: "Review creational patterns and Scrum ceremonies before sitting for the full 100-mark mock.",
-    questionCount: 20,
-    isCompleted: false,
-    reason: "Final cognitive calibration before the official HEC NSCT test window.",
+    day: "Day 3",
   },
 ];
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json().catch(() => ({}));
-    const { weakSubjectIds = [] } = body;
+    const body: StudyPlanRequest = await req.json().catch(() => ({}));
+    const { completedQuestions = 0, wrongAnswers = [], slowLogs = [], unvisitedTopics = [], weakSubjectIds = [] } = body;
 
-    // If specific weak subjects were provided, prioritize them dynamically
-    let tasks: RevisionTask[] = [...DEFAULT_REVISION_TASKS];
+    const apiKey = process.env.GEMINI_API_KEY;
 
-    if (Array.isArray(weakSubjectIds) && weakSubjectIds.length > 0) {
-      tasks = tasks.map((t, idx) => {
-        const isTargeted = weakSubjectIds.includes(t.subjectId);
-        return {
-          ...t,
-          reason: isTargeted
-            ? `Targeted Priority: Subject flagged with low accuracy (<60%) or slow pacing (>60s).`
-            : t.reason,
-        };
-      });
+    if (apiKey) {
+      try {
+        const prompt = `You are the lead academic evaluator for the HEC National Skill Competency Test (NSCT) for CS/IT undergraduates in Pakistan.
+Based on the student's diagnostic test data:
+- Completed Questions: ${completedQuestions}
+- Wrong Answers Count: ${Array.isArray(wrongAnswers) ? wrongAnswers.length : 0}
+- Slow Paced Items (>60s): ${Array.isArray(slowLogs) ? slowLogs.length : 0}
+- Targeted Weak Areas: ${Array.isArray(weakSubjectIds) ? weakSubjectIds.join(", ") : "Databases, Programming Fundamentals, Operating Systems"}
+
+Generate a surgical, high-yield study plan.
+Return a valid JSON object matching this schema:
+{
+  "tasks": [
+    {
+      "id": "task-1",
+      "subject": "Name of NSCT Subject Domain",
+      "topic": "Specific Subtopic Name",
+      "actionText": "Concrete, actionable study and drill instructions for today's session",
+      "estimatedMin": 20,
+      "completed": false
+    }
+  ]
+}
+Requirements:
+1. Return EXACTLY 3 high-priority, high-yield actionable study items for today's session.
+2. Focus strictly on topics tested in the official HEC NSCT syllabus.
+3. Every task must have id, subject, topic, actionText, estimatedMin (15 to 30), and completed: false.`;
+
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                responseMimeType: "application/json",
+                temperature: 0.2,
+              },
+            }),
+          }
+        );
+
+        if (geminiRes.ok) {
+          const geminiData = await geminiRes.json();
+          const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (rawText) {
+            const parsed = JSON.parse(rawText);
+            if (Array.isArray(parsed.tasks) && parsed.tasks.length === 3) {
+              const formattedTasks = parsed.tasks.map((t: any, idx: number) => ({
+                id: t.id || `task-${idx + 1}`,
+                subject: t.subject || "Computer Science",
+                subjectName: t.subject || "Computer Science",
+                topic: t.topic || "Core Concept",
+                actionText: t.actionText || "Review key conceptual invariants and practice timed MCQs.",
+                description: t.actionText || "Review key conceptual invariants and practice timed MCQs.",
+                estimatedMin: Number(t.estimatedMin) || 20,
+                questionCount: Math.round((Number(t.estimatedMin) || 20) * 0.75),
+                completed: false,
+                isCompleted: false,
+                day: `Day ${idx + 1}`,
+              }));
+              return NextResponse.json({ tasks: formattedTasks });
+            }
+          }
+        }
+      } catch (geminiErr) {
+        console.warn("Gemini study-plan generation error, falling back to deterministic plan:", geminiErr);
+      }
     }
 
-    return NextResponse.json({
-      success: true,
-      tasks,
-      generatedAt: new Date().toISOString(),
-      summary: "AI Cognitive Study Plan calibrated across official HEC competency blueprint.",
-    });
-  } catch (error) {
-    console.error("Error in /api/study-plan:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        tasks: DEFAULT_REVISION_TASKS,
-        error: "Internal error generating custom plan; returned baseline revision plan.",
-      },
-      { status: 500 }
-    );
+    // Clean deterministic fallback (exact 3 tasks)
+    return NextResponse.json({ tasks: DETERMINISTIC_FALLBACK_TASKS });
+  } catch (error: any) {
+    return NextResponse.json({ tasks: DETERMINISTIC_FALLBACK_TASKS });
   }
-}
-
-export async function GET() {
-  return NextResponse.json({
-    success: true,
-    tasks: DEFAULT_REVISION_TASKS,
-    generatedAt: new Date().toISOString(),
-  });
 }

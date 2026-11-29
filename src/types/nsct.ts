@@ -55,13 +55,17 @@ export interface QuestionResult {
 
 export interface RevisionTask {
   id: string;
-  day: string; // e.g. "Day 1", "Day 2"
-  subjectId: string;
-  subjectName: string;
+  day?: string; // e.g. "Day 1", "Day 2"
+  subject?: string;
+  subjectId?: string;
+  subjectName?: string;
   topic: string;
-  description: string;
-  questionCount: number;
-  isCompleted: boolean;
+  description?: string;
+  actionText?: string;
+  estimatedMin?: number;
+  questionCount?: number;
+  completed?: boolean;
+  isCompleted?: boolean;
   reason?: string;
 }
 
@@ -116,4 +120,41 @@ export interface StudentProfile {
   email: string;
   role: string;
   campus?: string;
+  phoneNumber?: string;
+  university?: string;
+  semester?: string;
+  studentCode?: string;
+}
+
+export interface StudentProfileRow {
+  user_id: string;
+  full_name: string;
+  email: string;
+  phone_number: string;
+  university: string;
+  semester: string;
+  student_code: string;
+  created_at?: string;
+}
+
+export interface BattleInviteRow {
+  id: string;
+  sender_code: string;
+  sender_name: string;
+  sender_uni: string;
+  receiver_code: string;
+  subject_name: string;
+  room_code: string;
+  status: "PENDING" | "ACCEPTED" | "DECLINED";
+  created_at?: string;
+}
+
+export interface BattleRoomRow {
+  room_code: string;
+  subject_name: string;
+  host_code: string;
+  host_name: string;
+  questions: Question[];
+  status: "WAITING" | "ACTIVE" | "COMPLETED";
+  created_at?: string;
 }
