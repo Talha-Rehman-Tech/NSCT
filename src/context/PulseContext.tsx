@@ -4,11 +4,9 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import {
   SubjectArea,
   StudentProfile,
-  RevisionTask,
   TestSessionResult,
 } from "@/types/nsct";
 import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
-import { generateRevisionPlan } from "@/services/nsctApi";
 
 interface PulseContextType {
   // Theme
@@ -30,12 +28,6 @@ interface PulseContextType {
   testHistory: TestSessionResult[];
   latestTestResult: TestSessionResult | null;
   saveTestResult: (result: TestSessionResult) => void;
-
-  // AI Weak-Topic Revision Checklist (Feature 1)
-  revisionTasks: RevisionTask[];
-  toggleRevisionTask: (taskId: string) => void;
-  refreshRevisionPlan: () => Promise<void>;
-  isGeneratingPlan: boolean;
 
   // Sample Progress Action (For Evaluators/Judges)
   sampleProgressLoaded: boolean;
@@ -226,36 +218,7 @@ export function PulseProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // 5. Revision Tasks
-  const [revisionTasks, setRevisionTasks] = useState<RevisionTask[]>([]);
-
-  useEffect(() => {
-    generateRevisionPlan().then(setRevisionTasks);
-  }, []);
-
-  const toggleRevisionTask = (taskId: string) => {
-    setRevisionTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, isCompleted: !t.isCompleted } : t))
-    );
-  };
-
-  const [isGeneratingPlan, setIsGeneratingPlan] = useState<boolean>(false);
-
-  const refreshRevisionPlan = async () => {
-    setIsGeneratingPlan(true);
-    try {
-      // Find subjects where accuracy < 60%
-      const weakIds = subjectAreas
-        .filter((s) => (s.accuracy || 0) < 60)
-        .map((s) => s.id);
-      const plan = await generateRevisionPlan(weakIds.length > 0 ? weakIds : ["databases", "prog-fund", "os"]);
-      setRevisionTasks(plan);
-    } finally {
-      setIsGeneratingPlan(false);
-    }
-  };
-
-  // 6. Sample Progress Loaded Flag & Trigger
+  // 5. Sample Progress Loaded Flag & Trigger
   const [sampleProgressLoaded, setSampleProgressLoaded] = useState(false);
 
   const loadSampleProgress = () => {
@@ -299,10 +262,6 @@ export function PulseProvider({ children }: { children: ReactNode }) {
         testHistory,
         latestTestResult,
         saveTestResult,
-        revisionTasks,
-        toggleRevisionTask,
-        refreshRevisionPlan,
-        isGeneratingPlan,
         sampleProgressLoaded,
         loadSampleProgress,
       }}

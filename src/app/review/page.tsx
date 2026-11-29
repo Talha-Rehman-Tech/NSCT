@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { usePulse } from "@/context/PulseContext";
 import { SAMPLE_NSCT_QUESTIONS } from "@/data/sampleQuestions";
-import AiMistakeDryRun from "@/components/ai/AiMistakeDryRun";
+
 
 export default function ReviewPage() {
   const { latestTestResult, testHistory } = usePulse();
@@ -260,26 +260,6 @@ export default function ReviewPage() {
                   {q.explanation.whyCorrect}
                 </p>
               </div>
-
-              {/* AI Mistake Dry-Run: available on every incorrect or slow (>60s) question */}
-              {(!isCorrect || isSlow) && (
-                <AiMistakeDryRun
-                  questionId={q.id}
-                  questionText={q.question}
-                  selectedOption={
-                    selectedIdx !== null && selectedIdx !== undefined
-                      ? q.options[selectedIdx]
-                      : "Unanswered"
-                  }
-                  correctOption={q.options[q.correctOptionIndex]}
-                  codeSnippet={q.codeSnippet}
-                  timeSpentSec={res?.timeSpentSec || 0}
-                  isSlow={isSlow}
-                  isIncorrect={!isCorrect}
-                  subjectName={q.subjectName}
-                  topicName={q.topicName}
-                />
-              )}
             </div>
           );
         })}

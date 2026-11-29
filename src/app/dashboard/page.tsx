@@ -20,10 +20,6 @@ export default function DashboardPage() {
   const {
     user,
     subjectAreas,
-    revisionTasks,
-    toggleRevisionTask,
-    refreshRevisionPlan,
-    isGeneratingPlan,
     testHistory,
   } = usePulse();
 
@@ -69,14 +65,6 @@ export default function DashboardPage() {
                 <span>Start Timed Mock Exam</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
-              <button
-                onClick={() => refreshRevisionPlan()}
-                disabled={isGeneratingPlan}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-surface text-primary border border-subtle hover:border-primary text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60"
-              >
-                <Sparkles className={`w-4 h-4 text-lime ${isGeneratingPlan ? "animate-spin" : ""}`} />
-                <span>{isGeneratingPlan ? "Syncing Plan..." : "Regenerate AI Study Plan"}</span>
-              </button>
             </div>
           </div>
 
@@ -159,80 +147,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* 3. PRACTICAL AI STUDY COACH: DAILY WEAK-TOPIC REVISION CHECKLIST */}
-      <div className="bg-surface rounded-3xl p-6 sm:p-8 border border-subtle shadow-editorial space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-primary uppercase">
-              <Sparkles className="w-3.5 h-3.5 text-lime" />
-              <span>AI Cognitive Study Coach</span>
-            </div>
-            <h2 className="text-2xl font-black text-primary tracking-tight mt-0.5">
-              Daily Weak-Topic Revision Checklist
-            </h2>
-            <p className="text-xs text-muted">
-              Auto-generated surgical revision blocks tailored to topics where your accuracy fell below 60% or pace was slow.
-            </p>
-          </div>
 
-          <div className="text-xs font-mono text-muted bg-canvas px-3 py-1.5 rounded-full border border-subtle">
-            {revisionTasks.filter((t) => t.isCompleted || t.completed).length} of {revisionTasks.length} Completed
-          </div>
-        </div>
-
-        {/* Actionable Tasks List */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {revisionTasks.map((task) => {
-            const isDone = Boolean(task.isCompleted || task.completed);
-            const subTitle = task.subject || task.subjectName || "Core Competency";
-            const detailText = task.actionText || task.description || "";
-            const badgeText = task.estimatedMin ? `${task.estimatedMin}m drill` : `${task.questionCount || 15} MCQs`;
-
-            return (
-              <div
-                key={task.id}
-                onClick={() => toggleRevisionTask(task.id)}
-                className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 ${
-                  isDone
-                    ? "bg-canvas border-subtle opacity-75"
-                    : "bg-surface border-subtle hover:border-primary shadow-sm"
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={isDone}
-                  onChange={() => {}}
-                  className="w-4 h-4 mt-1 rounded text-lime focus:ring-lime cursor-pointer"
-                />
-                <div className="space-y-1 flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono font-bold text-muted uppercase">
-                      {task.day ? `${task.day} • ` : ""}{subTitle}
-                    </span>
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-canvas border border-subtle text-primary">
-                      {badgeText}
-                    </span>
-                  </div>
-                  <h4
-                    className={`text-sm font-bold ${
-                      isDone ? "line-through text-muted" : "text-primary"
-                    }`}
-                  >
-                    {task.topic}
-                  </h4>
-                  <p className="text-xs text-muted leading-relaxed">{detailText}</p>
-                  {task.reason && (
-                    <div className="text-[10px] font-mono text-alert-amber pt-1 flex items-center gap-1">
-                      <AlertTriangle className="w-3 h-3" />
-                      <span>{task.reason}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
 
       {/* 4. "WHERE YOU STAND" 10-SUBJECT BREAKDOWN */}
       <div className="space-y-4">

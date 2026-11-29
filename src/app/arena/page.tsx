@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { BattleRoom, Question } from "@/types/nsct";
 import { createOrJoinBattle } from "@/services/nsctApi";
-import AiMistakeDryRun from "@/components/ai/AiMistakeDryRun";
+
 import { usePulse } from "@/context/PulseContext";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
@@ -735,26 +735,6 @@ export default function ArenaPage() {
                     <span className="font-bold text-primary">Conceptual Logic: </span>
                     {q.explanation.whyCorrect}
                   </div>
-
-                  {/* AI Mistake Dry-Run: available on every incorrect or slow (>60s) question */}
-                  {(!uAns?.isCorrect || (uAns?.timeSec || 0) > 60) && (
-                    <AiMistakeDryRun
-                      questionId={q.id}
-                      questionText={q.question}
-                      selectedOption={
-                        uAns !== undefined && uAns.selected !== null
-                          ? q.options[uAns.selected]
-                          : "No answer"
-                      }
-                      correctOption={q.options[q.correctOptionIndex]}
-                      codeSnippet={q.codeSnippet}
-                      timeSpentSec={uAns?.timeSec || 0}
-                      isSlow={(uAns?.timeSec || 0) > 60}
-                      isIncorrect={!uAns?.isCorrect}
-                      subjectName={q.subjectName}
-                      topicName={q.topicName}
-                    />
-                  )}
                 </div>
               );
             })}
