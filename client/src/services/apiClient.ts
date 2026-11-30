@@ -1,6 +1,11 @@
 import { supabase } from "@/lib/supabase";
 
-const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:5000";
+const SERVER_URL =
+  process.env.NEXT_PUBLIC_SERVER_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  (typeof window !== "undefined" && !window.location.hostname.includes("localhost")
+    ? ""
+    : "http://localhost:5000");
 
 export async function apiFetch<T = any>(
   endpoint: string,

@@ -81,8 +81,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/arena" className="hover:text-white transition-colors">
-                  1v1 Campus Arena
+                <Link href="/arena" className="hover:text-white transition-colors flex items-center gap-1.5">
+                  <span>1v1 Campus Arena</span>
+                  <span className="text-[8px] font-mono font-black uppercase px-1 py-0.5 rounded bg-lime/20 text-lime border border-lime/30">
+                    BETA
+                  </span>
                 </Link>
               </li>
             </ul>

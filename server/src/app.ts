@@ -27,6 +27,7 @@ export function createApp(): Express {
         if (!origin) return callback(null, true);
         const isAllowed =
           config.clientUrls.includes(origin) ||
+          origin.endsWith(".vercel.app") ||
           origin.startsWith("http://localhost:") ||
           origin.startsWith("http://127.0.0.1:");
 

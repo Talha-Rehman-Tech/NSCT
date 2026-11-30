@@ -155,6 +155,18 @@ export interface BattleRoomRow {
   host_code: string;
   host_name: string;
   questions: Question[];
-  status: "WAITING" | "ACTIVE" | "COMPLETED";
+  status: "WAITING" | "ACTIVE" | "COMPLETED" | "CANCELLED";
+  opponent_code?: string;
+  opponent_name?: string;
+  opponent_uni?: string;
+  host_score?: number;
+  opponent_score?: number;
+  host_current_index?: number;
+  opponent_current_index?: number;
+  host_answers?: Record<string, { selected: number; isCorrect: boolean; timeSec: number }>;
+  opponent_answers?: Record<string, { selected: number; isCorrect: boolean; timeSec: number }>;
+  host_finished?: boolean;
+  opponent_finished?: boolean;
   created_at?: string;
+  updated_at?: string;
 }

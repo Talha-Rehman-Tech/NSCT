@@ -65,7 +65,7 @@ export function Navbar() {
         { href: "/syllabus", label: "Syllabus", icon: BookOpen },
         { href: "/practice", label: "Practice", icon: Clock },
         { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-        { href: "/arena", label: "1v1 Arena", icon: Swords },
+        { href: "/arena", label: "1v1 Arena", icon: Swords, isBeta: true },
       ]
     : [
         { href: "/syllabus", label: "Syllabus", icon: BookOpen },
@@ -111,6 +111,13 @@ export function Navbar() {
               >
                 <item.icon className={`w-3.5 h-3.5 ${isActive ? "!text-[#F7F5EE] opacity-100" : "opacity-75"}`} />
                 <span className={isActive ? "!text-[#F7F5EE]" : ""}>{item.label}</span>
+                {item.isBeta && (
+                  <span className={`text-[8px] font-mono font-black uppercase px-1.5 py-0.5 rounded leading-none tracking-wider ${
+                    isActive ? "bg-lime text-lime-dark" : "bg-lime/20 text-lime border border-lime/30"
+                  }`}>
+                    BETA
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -308,6 +315,11 @@ export function Navbar() {
             >
               <item.icon className="w-4 h-4" />
               <span>{item.label}</span>
+              {item.isBeta && (
+                <span className="text-[8px] font-mono font-black uppercase px-1.5 py-0.5 rounded leading-none tracking-wider bg-lime/20 text-lime border border-lime/30 ml-auto">
+                  BETA
+                </span>
+              )}
             </Link>
           ))}
           <div className="pt-2 border-t border-subtle flex flex-col gap-2">

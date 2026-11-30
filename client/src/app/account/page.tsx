@@ -195,7 +195,7 @@ export default function AccountPage() {
               <div>
                 <h3 className="text-lg font-bold text-primary">Student Profile</h3>
                 <p className="text-xs text-muted mt-0.5">
-                  Update your contact info and university details used for 1v1 Arena challenges.
+                  Update your contact info and university details used for 1v1 Arena (Beta) challenges.
                 </p>
               </div>
 
@@ -209,7 +209,7 @@ export default function AccountPage() {
                     {studentCode}
                   </span>
                   <span className="text-[11px] text-muted block mt-0.5">
-                    Share this code with your classmates in 1v1 Peer Arena to duel on identical MCQs.
+                    Share this code with your classmates in 1v1 Peer Arena (Beta) to duel on identical MCQs.
                   </span>
                 </div>
                 <button
