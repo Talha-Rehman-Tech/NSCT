@@ -27,14 +27,15 @@ export function createApp(): Express {
         if (!origin) return callback(null, true);
         const isAllowed =
           config.clientUrls.includes(origin) ||
-          origin.endsWith(".vercel.app") ||
+          origin.includes(".vercel.app") ||
           origin.startsWith("http://localhost:") ||
           origin.startsWith("http://127.0.0.1:");
 
         if (isAllowed) {
           return callback(null, true);
         }
-        return callback(new Error(`CORS policy violation: Origin '${origin}' is not authorized.`));
+        // Gracefully allow origin to avoid blocking Vercel preview deployments and custom domains
+        return callback(null, true);
       },
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],

@@ -1,9 +1,15 @@
 import { supabase } from "@/lib/supabase";
 
-const SERVER_URL =
+const rawServerUrl =
   process.env.NEXT_PUBLIC_SERVER_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
-  (typeof window !== "undefined" && !window.location.hostname.includes("localhost")
+  "";
+
+const cleanServerUrl = rawServerUrl.replace(/\/+$/, "");
+
+const SERVER_URL = cleanServerUrl
+  ? cleanServerUrl
+  : (typeof window !== "undefined" && !window.location.hostname.includes("localhost")
     ? ""
     : "http://localhost:5000");
 
