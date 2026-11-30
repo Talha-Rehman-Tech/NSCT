@@ -48,7 +48,7 @@ export default function OnboardingPage() {
 
   const [fullName, setFullName] = useState(user?.name || "");
   const [email, setEmail] = useState(user?.email || "");
-  const [phoneNumber, setPhoneNumber] = useState(user?.phoneNumber || "");
+  const [phoneNumber, setPhoneNumber] = useState(user?.phoneNumber || "+92 ");
   const [selectedUni, setSelectedUni] = useState<UniversityOption>(UNIVERSITIES[0]);
   const [selectedSemester, setSelectedSemester] = useState(SEMESTERS[2]); // 7th Semester default
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -71,10 +71,55 @@ export default function OnboardingPage() {
     loadAuthUser();
   }, []);
 
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let input = e.target.value;
+    // Always enforce +92 prefix
+    if (!input.startsWith("+92")) {
+      input = "+92 " + input.replace(/^\+?92\s*/, "").replace(/^0/, "");
+    }
+
+    // Strip non-digits after prefix
+    const after = input.slice(4).replace(/\D/g, "").slice(0, 10); // max 10 digits (e.g. 300 0000000)
+
+    let formatted = "+92 ";
+    if (after.length > 3) {
+      formatted += `${after.slice(0, 3)} ${after.slice(3)}`;
+    } else {
+      formatted += after;
+    }
+    setPhoneNumber(formatted);
+  };
+
+  const digitsAfterPrefix = phoneNumber.replace(/^\+92\s*/, "").replace(/\D/g, "");
+  const isPhoneValid = digitsAfterPrefix.length >= 10;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     setErrorMsg(null);
+
+    // 1. Validate full name
+    if (!fullName.trim() || fullName.trim().length < 2) {
+      setErrorMsg("Please enter your complete full name.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    // 2. Strict email format validation
+    const cleanEmail = email.trim().toLowerCase();
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*\.[a-zA-Z]{2,}$/;
+    if (!emailRegex.test(cleanEmail)) {
+      setErrorMsg("Please enter a valid, complete email address (e.g. name@university.edu.pk).");
+      setIsSubmitting(false);
+      return;
+    }
+
+    // 3. Strict Phone Number Validation (At least 10 digits after +92)
+    if (!isPhoneValid) {
+      setErrorMsg("Phone number must have at least 10 digits in the format: +92 300 0000000.");
+      setIsSubmitting(false);
+      return;
+    }
 
     let currentUserId = user?.id || "usr-demo-01";
     try {
@@ -85,14 +130,14 @@ export default function OnboardingPage() {
         }
       }
 
-      // Save profile and generate permanent Room Code via modular API
+      // Save profile and generate permanent Room Code via canonical modular API
       let res = await fetch("/api/v1/profile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userId: currentUserId,
           fullName: fullName.trim(),
-          email: email.trim(),
+          email: cleanEmail,
           phoneNumber: phoneNumber.trim(),
           university: selectedUni.name,
           semester: selectedSemester,
@@ -101,13 +146,14 @@ export default function OnboardingPage() {
       });
 
       if (!res.ok) {
+        // Fallback check
         res = await fetch("/api/profile", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             userId: currentUserId,
             fullName: fullName.trim(),
-            email: email.trim(),
+            email: cleanEmail,
             phoneNumber: phoneNumber.trim(),
             university: selectedUni.name,
             semester: selectedSemester,
@@ -117,20 +163,20 @@ export default function OnboardingPage() {
       }
 
       const json = await res.json();
-      const p = json.data || json.profile;
-      if (!res.ok && !p) {
-        throw new Error(json.error || "Failed to create student profile");
+      if (!res.ok && !json.data && !json.profile) {
+        throw new Error(json.error || json.message || "Failed to create student profile.");
       }
 
+      const p = json.data || json.profile;
       const updatedProfile = {
         id: currentUserId,
-        name: p?.display_name || p?.full_name || fullName,
-        email: p?.email || email,
+        name: p?.display_name || p?.full_name || fullName.trim(),
+        email: p?.email || cleanEmail,
         role: "Student (HEC NSCT Candidate)",
         campus: p?.university || selectedUni.name,
         university: p?.university || selectedUni.name,
         semester: p?.semester || selectedSemester,
-        phoneNumber: p?.phone_number || phoneNumber,
+        phoneNumber: p?.phone_number || phoneNumber.trim(),
         studentCode: p?.room_code || p?.student_code || `${selectedUni.prefix}-2026`,
       };
 
@@ -138,20 +184,7 @@ export default function OnboardingPage() {
       router.push("/dashboard");
     } catch (err: any) {
       console.error("[Onboarding Error]:", err);
-      setErrorMsg(err.message || "An unexpected error occurred. Continuing with local profile.");
-      const fallbackCode = `${selectedUni.prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
-      setStudentProfile({
-        id: currentUserId,
-        role: user?.role || "Student (HEC NSCT Candidate)",
-        name: fullName,
-        email,
-        university: selectedUni.name,
-        campus: selectedUni.name,
-        semester: selectedSemester,
-        phoneNumber,
-        studentCode: fallbackCode,
-      });
-      setTimeout(() => router.push("/dashboard"), 800);
+      setErrorMsg(err.message || "Failed to generate room code and save profile. Please verify your details.");
     } finally {
       setIsSubmitting(false);
     }
@@ -236,20 +269,27 @@ export default function OnboardingPage() {
 
             {/* 1. Phone / WhatsApp Number */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-primary flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-[#C6F432]" />
-                <span>Phone / WhatsApp Number</span>
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold text-primary flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-[#C6F432]" />
+                  <span>Phone / WhatsApp Number</span>
+                </label>
+                <span className={`text-[11px] font-mono font-bold ${isPhoneValid ? "text-[#84CC16]" : "text-muted"}`}>
+                  {isPhoneValid ? "✓ Format Valid" : `${digitsAfterPrefix.length}/10 digits`}
+                </span>
+              </div>
               <input
                 type="tel"
                 required
+                maxLength={15}
                 value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                className="w-full px-4 py-3 rounded-2xl bg-canvas border border-subtle text-xs sm:text-sm text-primary placeholder:text-muted/60 focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
+                onChange={handlePhoneChange}
+                className="w-full px-4 py-3 rounded-2xl bg-canvas border border-subtle text-xs sm:text-sm font-mono text-primary placeholder:text-muted/60 focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
                 placeholder="+92 300 1234567"
               />
-              <span className="text-[11px] text-muted block">
-                Used for candidate verification and challenge alerts.
+              <span className="text-[11px] text-muted flex items-center justify-between">
+                <span>Must be at least 10 digits in standard format (e.g. +92 300 0000000).</span>
+                <span className="font-mono text-[10px]">PK (+92)</span>
               </span>
             </div>
 

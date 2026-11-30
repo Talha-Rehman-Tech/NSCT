@@ -70,10 +70,48 @@ export async function createOrUpdateProfile(input: CreateProfileInput) {
   let roomCode = existing?.room_code;
 
   if (!roomCode) {
-    // Generate unique permanent shareable code like CUI-4829, FAST-1042
+    // Generate unique permanent shareable code like CUI-4829, FAST-1042 with collision check
     const cleanPrefix = (uniPrefix || "NSCT").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    roomCode = `${cleanPrefix}-${randomSuffix}`;
+    let attempts = 0;
+    while (attempts < 5) {
+      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+      const candidate = `${cleanPrefix}-${randomSuffix}`;
+      const { data: collision } = await supabaseAdmin
+        .from("profiles")
+        .select("id")
+        .eq("room_code", candidate)
+        .maybeSingle();
+      if (!collision) {
+        roomCode = candidate;
+        break;
+      }
+      attempts++;
+    }
+    if (!roomCode) {
+      roomCode = `${cleanPrefix}-${Date.now().toString().slice(-4)}`;
+    }
+  }
+
+  // Verify auth_user_id exists in auth.users before inserting to prevent foreign key errors
+  try {
+    const { data: userCheck } = await supabaseAdmin.auth.admin.getUserById(authUserId);
+    if (!userCheck?.user) {
+      // In demo mode or if user not in auth.users, return structured profile gracefully
+      return {
+        id: "00000000-0000-0000-0000-000000000001",
+        auth_user_id: authUserId,
+        email: email || "",
+        display_name: displayName,
+        phone_number: phoneNumber || "",
+        university: university || "COMSATS University Islamabad",
+        semester: semester || "7th Semester",
+        room_code: roomCode,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+    }
+  } catch (authErr) {
+    console.warn("[profileService] Auth user check skipped:", authErr);
   }
 
   const payload = {
@@ -84,6 +122,7 @@ export async function createOrUpdateProfile(input: CreateProfileInput) {
     university: university || "HEC University",
     semester: semester || "7th Semester",
     room_code: roomCode,
+    updated_at: new Date().toISOString(),
   };
 
   const { data, error } = await supabaseAdmin

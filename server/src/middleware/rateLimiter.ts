@@ -23,17 +23,24 @@ export function rateLimiter(options?: { windowMs?: number; max?: number }) {
   const windowMs = options?.windowMs || config.rateLimitWindowMs;
   const max = options?.max || config.rateLimitMaxRequests;
 
-  return (req: Request, _res: Response, next: NextFunction): void => {
+  return (req: Request, res: Response, next: NextFunction): void => {
     const ip = req.ip || req.socket.remoteAddress || "127.0.0.1";
     const now = Date.now();
     const record = hits.get(ip);
 
     if (!record || now > record.resetTime) {
       hits.set(ip, { count: 1, resetTime: now + windowMs });
+      res.setHeader("X-RateLimit-Limit", max);
+      res.setHeader("X-RateLimit-Remaining", max - 1);
+      res.setHeader("X-RateLimit-Reset", Math.ceil(windowMs / 1000));
       return next();
     }
 
     record.count += 1;
+    res.setHeader("X-RateLimit-Limit", max);
+    res.setHeader("X-RateLimit-Remaining", Math.max(0, max - record.count));
+    res.setHeader("X-RateLimit-Reset", Math.ceil((record.resetTime - now) / 1000));
+
     if (record.count > max) {
       return next(
         new AppError(

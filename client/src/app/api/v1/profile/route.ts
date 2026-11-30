@@ -22,8 +22,9 @@ export async function POST(req: NextRequest) {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
 
+    const targetUserId = user?.id || body.userId;
     // If evaluator demo mode, return updated demo profile directly
-    if (!user) {
+    if (!targetUserId || targetUserId === "usr-demo-01" || targetUserId.startsWith("usr-")) {
       const updatedDemo = {
         ...DEMO_STUDENT_PROFILE,
         ...body,
@@ -32,12 +33,12 @@ export async function POST(req: NextRequest) {
     }
 
     const profile = await createOrUpdateProfile({
-      authUserId: user.id,
+      authUserId: targetUserId,
       displayName: body.displayName || body.display_name || body.fullName || "Student",
-      email: user.email || body.email || "",
+      email: user?.email || body.email || "",
       phoneNumber: body.phoneNumber || body.phone_number || "",
       university: body.university || "COMSATS University Islamabad",
-      semester: body.semester || "7th",
+      semester: body.semester || "7th Semester",
       uniPrefix: body.uniPrefix || (body.university?.includes("COMSATS") ? "CUI" : "NSCT"),
     });
 

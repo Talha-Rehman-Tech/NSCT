@@ -83,6 +83,63 @@ export class ProfileController {
       next(err);
     }
   }
+
+  async checkEmail(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const email = (req.query.email as string)?.trim().toLowerCase();
+      if (!email) {
+        throw new AppError("Email parameter is required", 400, "MISSING_EMAIL");
+      }
+
+      const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*\.[a-zA-Z]{2,}$/;
+      if (!emailRegex.test(email)) {
+        res.json({
+          valid: false,
+          isUnique: false,
+          message: "Invalid email format. Please provide a complete email (e.g. candidate@domain.edu.pk).",
+        });
+        return;
+      }
+
+      const { getSupabaseAdmin } = await import("../../database/client.js");
+      const supabase = getSupabaseAdmin();
+
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("id")
+        .ilike("email", email)
+        .maybeSingle();
+
+      if (existingProfile) {
+        res.json({
+          valid: true,
+          isUnique: false,
+          message: "An account with this email is already registered. Please Sign In.",
+        });
+        return;
+      }
+
+      const { data: usersData } = await supabase.auth.admin.listUsers();
+      const userExists = usersData?.users?.some((u) => u.email?.toLowerCase() === email);
+
+      if (userExists) {
+        res.json({
+          valid: true,
+          isUnique: false,
+          message: "An account with this email is already registered. Please Sign In.",
+        });
+        return;
+      }
+
+      res.json({
+        valid: true,
+        isUnique: true,
+        message: "Email is available.",
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 export const profileController = new ProfileController();

@@ -1,5 +1,6 @@
 import { profileRepository, ProfileRecord } from "./profileRepository.js";
 import { DEMO_AUTH_USER } from "../../middleware/auth.js";
+import { cache } from "../../cache/redis.js";
 
 export const DEMO_PROFILE_FALLBACK: ProfileRecord = {
   id: "00000000-0000-0000-0000-000000000001",
@@ -16,34 +17,34 @@ export const DEMO_PROFILE_FALLBACK: ProfileRecord = {
 
 export class ProfileService {
   async getProfile(authUserId: string, fallbackEmail?: string): Promise<ProfileRecord> {
-    try {
-      const existing = await profileRepository.findByAuthUserId(authUserId);
-      if (existing) {
-        return existing;
-      }
-    } catch (err) {
-      // In development or when local supabase table is not initialized yet
-      if (authUserId === DEMO_AUTH_USER.authUserId) {
-        return DEMO_PROFILE_FALLBACK;
-      }
-    }
-
     if (authUserId === DEMO_AUTH_USER.authUserId) {
       return DEMO_PROFILE_FALLBACK;
     }
 
-    // Auto-create initial profile with random permanent room code
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const roomCode = `NSCT-${randomSuffix}`;
-    const displayName = fallbackEmail ? fallbackEmail.split("@")[0] : "Student";
+    const cacheKey = `nsct:profile:${authUserId}`;
+    return cache.getOrSet(cacheKey, 120, async () => {
+      try {
+        const existing = await profileRepository.findByAuthUserId(authUserId);
+        if (existing) {
+          return existing;
+        }
+      } catch (err) {
+        // Fallback handled below
+      }
 
-    return profileRepository.upsert({
-      auth_user_id: authUserId,
-      email: fallbackEmail || "",
-      display_name: displayName,
-      university: "COMSATS University Islamabad",
-      semester: "7th Semester",
-      room_code: roomCode,
+      // Auto-create initial profile with random permanent room code
+      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+      const roomCode = `NSCT-${randomSuffix}`;
+      const displayName = fallbackEmail ? fallbackEmail.split("@")[0] : "Student";
+
+      return profileRepository.upsert({
+        auth_user_id: authUserId,
+        email: fallbackEmail || "",
+        display_name: displayName,
+        university: "COMSATS University Islamabad",
+        semester: "7th Semester",
+        room_code: roomCode,
+      });
     });
   }
 
@@ -63,12 +64,24 @@ export class ProfileService {
     let roomCode = existing.room_code;
     if (!roomCode || roomCode.startsWith("NSCT-")) {
       const prefix = (data.uniPrefix || (data.university?.includes("COMSATS") ? "CUI" : "NSCT")).toUpperCase();
-      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-      roomCode = `${prefix}-${randomSuffix}`;
+      let attempts = 0;
+      while (attempts < 5) {
+        const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+        const candidate = `${prefix}-${randomSuffix}`;
+        const collision = await profileRepository.findByRoomCode(candidate);
+        if (!collision) {
+          roomCode = candidate;
+          break;
+        }
+        attempts++;
+      }
+      if (!roomCode) {
+        roomCode = `${prefix}-${Date.now().toString().slice(-4)}`;
+      }
     }
 
     try {
-      return await profileRepository.upsert({
+      const saved = await profileRepository.upsert({
         auth_user_id: authUserId,
         email: existing.email,
         display_name: data.displayName || data.fullName || existing.display_name,
@@ -77,6 +90,10 @@ export class ProfileService {
         semester: data.semester || existing.semester,
         room_code: roomCode,
       });
+
+      // Invalidate cache
+      await cache.del(`nsct:profile:${authUserId}`);
+      return saved;
     } catch (err) {
       if (authUserId === DEMO_AUTH_USER.authUserId) {
         return {

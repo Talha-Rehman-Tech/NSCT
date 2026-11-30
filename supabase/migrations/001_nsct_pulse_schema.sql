@@ -18,7 +18,8 @@ create table if not exists public.profiles (
   university text not null,
   semester text not null,
   room_code text unique not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
 
 create index if not exists idx_profiles_auth_user_id on public.profiles(auth_user_id);
@@ -209,7 +210,8 @@ create table if not exists public.battles (
   created_by uuid references public.profiles(id),
   topic_id uuid references public.topics(id),
   status text not null default 'waiting' check (status in ('waiting','active','finished')),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
 
 create index if not exists idx_battles_room_code on public.battles(room_code);

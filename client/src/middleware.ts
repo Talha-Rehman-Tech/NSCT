@@ -29,8 +29,10 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/review/") ||
     pathname === "/login" ||
     pathname === "/signup" ||
+    pathname === "/onboarding" ||
     pathname === "/auth/callback" ||
     pathname.startsWith("/api/v1/health") ||
+    pathname.startsWith("/api/v1/auth") ||
     pathname.startsWith("/api/v1/content");
 
   // 3. Evaluator Demo Bypass via cookie

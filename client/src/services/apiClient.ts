@@ -13,7 +13,7 @@ export async function apiFetch<T = any>(
   try {
     const { data: { session } } = await supabase.auth.getSession();
     token = session?.access_token || null;
-  } catch {}
+  } catch { }
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -28,11 +28,29 @@ export async function apiFetch<T = any>(
     headers["x-demo-bypass"] = "true";
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-    credentials: "include",
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers,
+      credentials: "include",
+    });
+  } catch (netErr) {
+    // If external Express backend (e.g. port 5000) is unreachable, fallback to internal Next.js App Router route
+    if (typeof window !== "undefined" && url.startsWith("http://localhost:5000")) {
+      try {
+        response = await fetch(path, {
+          ...options,
+          headers,
+          credentials: "include",
+        });
+      } catch {
+        throw netErr;
+      }
+    } else {
+      throw netErr;
+    }
+  }
 
   let json: any;
   try {

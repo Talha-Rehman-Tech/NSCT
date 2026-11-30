@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { createOrUpdateProfile, getProfileByAuthId } from "@/server/identity/profileService";
 
 export async function GET(request: NextRequest) {
   try {
@@ -14,18 +15,18 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ profile: null, mockMode: true });
     }
 
-    const { data: profile, error } = await supabaseAdmin
-      .from("student_profiles")
-      .select("*")
-      .eq("user_id", userId)
-      .maybeSingle();
+    const profile = await getProfileByAuthId(userId);
 
-    if (error) {
-      console.error("[Profile GET Error]:", error);
-      return NextResponse.json({ profile: null, error: error.message }, { status: 500 });
-    }
-
-    return NextResponse.json({ profile: profile || null });
+    return NextResponse.json({
+      profile: profile
+        ? {
+            ...profile,
+            user_id: profile.auth_user_id,
+            student_code: profile.room_code,
+            full_name: profile.display_name,
+          }
+        : null,
+    });
   } catch (err: any) {
     console.error("[Profile API Exception]:", err);
     return NextResponse.json({ profile: null, error: err.message }, { status: 500 });
@@ -49,7 +50,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    // Generate unique permanent Student Room Code, e.g. CUI-4829, FAST-9124, NUST-3482
     const cleanPrefix = (uniPrefix || "NSCT").toUpperCase().replace(/[^A-Z0-9]/g, "");
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
     const studentCode = `${cleanPrefix}-${randomSuffix}`;
@@ -59,29 +59,38 @@ export async function POST(request: NextRequest) {
       full_name: fullName,
       email: email || "",
       phone_number: phoneNumber || "",
-      university: university || "HEC University",
+      university: university || "COMSATS University Islamabad",
       semester: semester || "7th Semester",
       student_code: studentCode,
     };
 
-    if (!isSupabaseConfigured()) {
-      // Mock / Offline mode fallback
+    if (!isSupabaseConfigured() || userId.startsWith("usr-")) {
       return NextResponse.json({ profile: profileData, mockMode: true });
     }
 
-    const { data, error } = await supabaseAdmin
-      .from("student_profiles")
-      .upsert(profileData, { onConflict: "user_id" })
-      .select()
-      .single();
+    try {
+      const data = await createOrUpdateProfile({
+        authUserId: userId,
+        displayName: fullName,
+        email: email || "",
+        phoneNumber: phoneNumber || "",
+        university: university || "COMSATS University Islamabad",
+        semester: semester || "7th Semester",
+        uniPrefix: cleanPrefix,
+      });
 
-    if (error) {
-      console.error("[Profile POST Upsert Error]:", error);
-      // Still return profile data so onboarding completes gracefully
-      return NextResponse.json({ profile: profileData, warning: error.message });
+      return NextResponse.json({
+        profile: {
+          ...data,
+          user_id: data.auth_user_id,
+          student_code: data.room_code,
+          full_name: data.display_name,
+        },
+      });
+    } catch (dbErr: any) {
+      console.warn("[Profile POST DB Fallback]:", dbErr.message);
+      return NextResponse.json({ profile: profileData, warning: dbErr.message });
     }
-
-    return NextResponse.json({ profile: data || profileData });
   } catch (err: any) {
     console.error("[Profile POST Exception]:", err);
     return NextResponse.json({ error: err.message }, { status: 500 });

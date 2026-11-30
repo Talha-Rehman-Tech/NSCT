@@ -99,27 +99,31 @@ export function PulseProvider({ children }: { children: ReactNode }) {
       const { data: { user: authUser } } = await supabase.auth.getUser();
       if (authUser) {
         setIsDemoMode(false);
-        const { apiFetch } = await import("@/services/apiClient");
-        const res = await apiFetch("/api/v1/me");
-        const p = res?.profile;
-        if (p) {
-          const synced: StudentProfile = {
-            id: authUser.id,
-            name: p.displayName || p.display_name || authUser.email?.split("@")[0] || "Candidate",
-            email: authUser.email || p.email,
-            role: "Student (HEC NSCT Candidate)",
-            campus: p.university || "HEC University",
-            university: p.university || "HEC University",
-            semester: p.semester || "7th Semester",
-            phoneNumber: p.phoneNumber || p.phone_number || "",
-            studentCode: p.roomCode || p.room_code || "CUI-4829",
-          };
-          setUser(synced);
-          localStorage.setItem("nsct_user", JSON.stringify(synced));
-          return;
+        let p: any = null;
+        try {
+          const { apiFetch } = await import("@/services/apiClient");
+          const res = await apiFetch("/api/v1/me");
+          p = res?.profile;
+        } catch (apiErr) {
+          console.warn("[PulseContext] /api/v1/me fallback:", apiErr);
         }
+
+        const synced: StudentProfile = {
+          id: authUser.id,
+          name: p?.displayName || p?.display_name || authUser.user_metadata?.full_name || authUser.email?.split("@")[0] || "Candidate",
+          email: authUser.email || p?.email || "",
+          role: "Student (HEC NSCT Candidate)",
+          campus: p?.university || "COMSATS University",
+          university: p?.university || "COMSATS University",
+          semester: p?.semester || "7th Semester",
+          phoneNumber: p?.phoneNumber || p?.phone_number || "",
+          studentCode: p?.roomCode || p?.room_code || "CUI-2026",
+        };
+        setUser(synced);
+        localStorage.setItem("nsct_user", JSON.stringify(synced));
+        return;
       }
-    } catch {}
+    } catch { }
 
     // Check if user was previously in demo mode
     if (typeof document !== "undefined" && document.cookie.includes("nsct_demo_mode=true")) {
@@ -133,11 +137,39 @@ export function PulseProvider({ children }: { children: ReactNode }) {
     setIsDemoMode(false);
     try {
       localStorage.removeItem("nsct_user");
-    } catch {}
+    } catch { }
   };
 
   useEffect(() => {
     syncUserProfile();
+
+    // Listen to real-time auth changes
+    let subscription: any = null;
+    import("@supabase/ssr").then(({ createBrowserClient }) => {
+      const supabase = createBrowserClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321",
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
+      );
+
+      const { data } = supabase.auth.onAuthStateChange((event) => {
+        if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+          syncUserProfile();
+        } else if (event === "SIGNED_OUT") {
+          setUser(null);
+          setIsDemoMode(false);
+          try {
+            localStorage.removeItem("nsct_user");
+          } catch {}
+        }
+      });
+      subscription = data.subscription;
+    });
+
+    return () => {
+      if (subscription?.unsubscribe) {
+        subscription.unsubscribe();
+      }
+    };
   }, []);
 
   const loginDemoStudent = () => {

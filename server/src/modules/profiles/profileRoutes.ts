@@ -4,6 +4,7 @@ import { requireAuth, optionalAuth } from "../../middleware/auth.js";
 
 export const profileV1Router = Router();
 
+profileV1Router.get("/auth/check-email", (req, res, next) => profileController.checkEmail(req, res, next));
 profileV1Router.get("/me", requireAuth, (req, res, next) => profileController.getMe(req, res, next));
 profileV1Router.patch("/me", requireAuth, (req, res, next) => profileController.patchMe(req, res, next));
 

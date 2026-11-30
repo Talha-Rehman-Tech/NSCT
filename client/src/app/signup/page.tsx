@@ -44,10 +44,11 @@ export default function SignupPage() {
     setIsLoading(true);
     setErrorMessage(null);
 
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.trim())) {
-      setErrorMessage("Please enter a valid email address (e.g. name@university.edu.pk).");
+    // 1. Strict RFC 5322 Email Validation
+    const cleanEmail = email.trim().toLowerCase();
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*\.[a-zA-Z]{2,}$/;
+    if (!emailRegex.test(cleanEmail)) {
+      setErrorMessage("Please enter a valid, complete email address (e.g. name@university.edu.pk).");
       setIsLoading(false);
       return;
     }
@@ -60,13 +61,34 @@ export default function SignupPage() {
 
     const fullName = `${firstName} ${lastName}`.trim() || "Candidate";
 
+    // 2. Pre-check email uniqueness
+    try {
+      const checkRes = await fetch(`/api/v1/auth/check-email?email=${encodeURIComponent(cleanEmail)}`);
+      if (checkRes.ok) {
+        const checkJson = await checkRes.json();
+        const checkData = checkJson.data || checkJson;
+        if (checkData.valid === false) {
+          setErrorMessage(checkData.message || "Please enter a valid email address.");
+          setIsLoading(false);
+          return;
+        }
+        if (checkData.isUnique === false) {
+          setErrorMessage(checkData.message || "An account with this email is already registered. Please Sign In.");
+          setIsLoading(false);
+          return;
+        }
+      }
+    } catch (checkErr) {
+      // Continue to Supabase signup if check endpoint is offline
+    }
+
     if (!isSupabaseConfigured()) {
       // Offline / Demo mode
       setStudentProfile({
         id: user?.id || `usr-${Date.now()}`,
         role: "Student (HEC NSCT Candidate)",
         name: fullName,
-        email: email.trim(),
+        email: cleanEmail,
         studentCode: user?.studentCode || "CUI-2026",
       });
       router.push("/onboarding");
@@ -74,9 +96,9 @@ export default function SignupPage() {
     }
 
     try {
-      // 1. Supabase strictly handles user authentication
+      // 3. Supabase handles user authentication with SSR cookie persistence
       const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
+        email: cleanEmail,
         password,
         options: {
           data: {
@@ -92,7 +114,7 @@ export default function SignupPage() {
           id: data.user.id,
           role: "Student (HEC NSCT Candidate)",
           name: fullName,
-          email: email.trim(),
+          email: cleanEmail,
           studentCode: user?.studentCode || "CUI-2026",
         });
 
@@ -110,20 +132,11 @@ export default function SignupPage() {
       router.push("/onboarding");
     } catch (err: any) {
       console.error("[Signup Error]:", err);
-      // If user already registered, provide helpful guidance
-      if (err.message?.includes("User already registered")) {
-        setErrorMessage("An account with this email already exists. Please Sign In.");
-      } else {
-        setErrorMessage(err.message || "Sign-up failed. Continuing to onboarding.");
-        setStudentProfile({
-          id: user?.id || `usr-${Date.now()}`,
-          role: "Student (HEC NSCT Candidate)",
-          name: fullName,
-          email: email.trim(),
-          studentCode: user?.studentCode || "CUI-2026",
-        });
-        setTimeout(() => router.push("/onboarding"), 800);
+      let msg = err.message || "Sign-up failed. Please verify your details.";
+      if (msg.includes("already registered") || msg.includes("already in use") || msg.includes("duplicate")) {
+        msg = "An account with this email is already registered. Please Sign In.";
       }
+      setErrorMessage(msg);
     } finally {
       setIsLoading(false);
     }
@@ -175,7 +188,7 @@ export default function SignupPage() {
 
       {/* Main Luxury Split-Card */}
       <div className="w-full max-w-5xl bg-surface/90 backdrop-blur-xl rounded-[32px] border border-subtle shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 relative z-10 transition-all">
-        
+
         {/* LEFT COLUMN: Editorial Showcase (#0B0D0A) */}
         <div className="lg:col-span-5 bg-[#0B0D0A] !text-[#F7F5EE] p-8 sm:p-11 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10 relative overflow-hidden">
           {/* Internal ambient corner glow */}
@@ -240,7 +253,7 @@ export default function SignupPage() {
               <span>HEC BLUEPRINT WEIGHTAGE</span>
               <span className="text-[#C6F432] font-bold">100% COVERAGE</span>
             </div>
-            
+
             <div className="flex h-2.5 w-full rounded-full overflow-hidden bg-white/10 p-0.5 gap-1">
               <div className="bg-[#C6F432] h-full rounded-full" style={{ width: "20%" }} title="Problem Solving: 20%" />
               <div className="bg-[#A3E635] h-full rounded-full" style={{ width: "10%" }} title="PF: 10%" />
@@ -263,7 +276,7 @@ export default function SignupPage() {
 
         {/* RIGHT COLUMN: Ultra-Clean Signup Form */}
         <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-between space-y-6">
-          
+
           {/* Header & Segmented Pill Switcher */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -325,9 +338,19 @@ export default function SignupPage() {
           {step === "otp" ? (
             <form onSubmit={handleVerifyOtp} className="space-y-4">
               <div className="p-4 rounded-2xl bg-canvas border border-subtle space-y-2">
-                <span className="text-xs font-mono uppercase text-lime font-bold">Email Verification</span>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-mono uppercase text-lime font-bold">Email Verification</span>
+                  <a
+                    href="http://localhost:54324"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[11px] font-mono text-lime hover:underline font-bold"
+                  >
+                    Open Mailbox (Port 54324) ↗
+                  </a>
+                </div>
                 <p className="text-xs text-muted">
-                  We sent a verification code to <span className="font-bold text-primary">{email}</span>. Please enter the OTP code below to confirm your account:
+                  We sent a confirmation email &amp; verification code to <span className="font-bold text-primary">{email}</span>. Click the link in your email or enter the 6-digit OTP code below:
                 </p>
               </div>
 
@@ -352,13 +375,22 @@ export default function SignupPage() {
                 <span>{isLoading ? "Verifying..." : "Verify & Continue to Setup →"}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setStep("form")}
-                className="w-full text-center text-xs text-muted hover:text-primary transition-colors underline"
-              >
-                ← Back to Edit Details
-              </button>
+              <div className="flex items-center justify-between pt-1">
+                <button
+                  type="button"
+                  onClick={() => setStep("form")}
+                  className="text-xs text-muted hover:text-primary transition-colors underline"
+                >
+                  ← Back to Edit Details
+                </button>
+                <button
+                  type="button"
+                  onClick={() => router.push("/onboarding")}
+                  className="text-xs text-muted hover:text-primary transition-colors underline"
+                >
+                  Continue to Setup →
+                </button>
+              </div>
             </form>
           ) : (
             <form onSubmit={handleSignup} className="space-y-3.5">

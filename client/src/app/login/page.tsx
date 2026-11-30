@@ -22,7 +22,8 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get("redirect") || "/dashboard";
+  const rawRedirect = searchParams.get("redirect");
+  const redirectUrl = rawRedirect && rawRedirect !== "/dashboard" && rawRedirect !== "/login" ? rawRedirect : "/";
 
   const { loginDemoStudent, setStudentProfile, user } = usePulse();
   const [email, setEmail] = useState("");
@@ -33,7 +34,7 @@ function LoginContent() {
 
   const handleDemoBypass = () => {
     loginDemoStudent();
-    router.push(redirectUrl);
+    router.push("/");
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -48,37 +49,43 @@ function LoginContent() {
     }
 
     try {
-      // 1. Supabase strictly handles user authentication
+      // 1. Supabase strictly handles user authentication with SSR Cookie persistence
+      const cleanEmail = email.trim().toLowerCase();
       const { data, error } = await supabase.auth.signInWithPassword({
-        email,
+        email: cleanEmail,
         password,
       });
 
       if (error) throw error;
 
       if (data?.user) {
-        // 2. Fetch profile from our Express backend API
+        // 2. Fetch profile from canonical backend API
+        let p: any = null;
         try {
           const { apiFetch } = await import("@/services/apiClient");
           const res = await apiFetch("/api/v1/me");
-          const p = res?.profile;
-          if (p?.roomCode || p?.room_code) {
-            setStudentProfile({
-              id: data.user.id,
-              name: p.displayName || p.display_name || user?.name || "Candidate",
-              email: p.email || email,
-              role: "Student (HEC NSCT Candidate)",
-              campus: p.university || "COMSATS University",
-              university: p.university || "COMSATS University",
-              semester: p.semester || "7th Semester",
-              phoneNumber: p.phoneNumber || p.phone_number || "",
-              studentCode: p.roomCode || p.room_code,
-            });
-            router.push(redirectUrl);
-            return;
-          }
-        } catch {}
+          p = res?.profile;
+        } catch (fetchErr) {
+          console.warn("[Login] Could not fetch profile immediately:", fetchErr);
+        }
 
+        if (p?.roomCode || p?.room_code) {
+          setStudentProfile({
+            id: data.user.id,
+            name: p.displayName || p.display_name || user?.name || "Candidate",
+            email: p.email || cleanEmail,
+            role: "Student (HEC NSCT Candidate)",
+            campus: p.university || "COMSATS University",
+            university: p.university || "COMSATS University",
+            semester: p.semester || "7th Semester",
+            phoneNumber: p.phoneNumber || p.phone_number || "",
+            studentCode: p.roomCode || p.room_code,
+          });
+          router.push(redirectUrl);
+          return;
+        }
+
+        // If no room code yet, redirect to onboarding to generate code
         router.push("/onboarding");
         return;
       }
@@ -86,9 +93,11 @@ function LoginContent() {
       router.push(redirectUrl);
     } catch (err: any) {
       console.error("[Login Error]:", err);
-      let msg = err.message || "Sign-in failed. Please verify credentials or use Demo bypass.";
-      if (msg.includes("fetch") || msg.includes("Failed to fetch") || msg.includes("ECONNREFUSED")) {
-        msg = "Authentication service connection error. You can click 'Continue as Demo Student' for instant access.";
+      let msg = err.message || "Sign-in failed. Please verify credentials.";
+      if (msg.includes("Invalid login credentials") || msg.includes("invalid_grant")) {
+        msg = "Invalid email or password. Please check your credentials and try again.";
+      } else if (msg.includes("Email not confirmed")) {
+        msg = "Your email has not been confirmed yet. Please verify your email via the confirmation link or OTP.";
       }
       setErrorMessage(msg);
     } finally {
@@ -307,7 +316,7 @@ function LoginContent() {
               disabled={isLoading}
               className="w-full py-3.5 rounded-2xl bg-elevated !text-[#F7F5EE] hover:opacity-95 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-xl mt-3 cursor-pointer disabled:opacity-50"
             >
-              <span>{isLoading ? "Signing in..." : "Continue to Dashboard"}</span>
+              <span>{isLoading ? "Signing in..." : "Sign In to Portal"}</span>
               <ArrowRight className="w-4 h-4 text-[#C6F432]" />
             </button>
           </form>

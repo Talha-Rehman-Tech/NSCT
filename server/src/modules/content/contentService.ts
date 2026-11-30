@@ -1,5 +1,6 @@
 import { contentRepository, BlueprintDto, SafeQuestionDto } from "./contentRepository.js";
 import { AppError } from "../../middleware/errorHandler.js";
+import { cache } from "../../cache/redis.js";
 
 // Canonical HEC Blueprint fallback matching official 10 competency areas
 export const OFFICIAL_HEC_BLUEPRINT_FALLBACK: BlueprintDto = {
@@ -112,13 +113,16 @@ export const OFFICIAL_HEC_BLUEPRINT_FALLBACK: BlueprintDto = {
 
 export class ContentService {
   async getActiveBlueprint(): Promise<BlueprintDto> {
-    try {
-      const bp = await contentRepository.getActiveBlueprint();
-      if (bp && bp.competencies.length > 0) {
-        return bp;
-      }
-    } catch {}
-    return OFFICIAL_HEC_BLUEPRINT_FALLBACK;
+    const cacheKey = "nsct:blueprint:active";
+    return cache.getOrSet(cacheKey, 600, async () => {
+      try {
+        const bp = await contentRepository.getActiveBlueprint();
+        if (bp && bp.competencies.length > 0) {
+          return bp;
+        }
+      } catch {}
+      return OFFICIAL_HEC_BLUEPRINT_FALLBACK;
+    });
   }
 
   async getSafeQuestion(questionId: string): Promise<SafeQuestionDto> {
