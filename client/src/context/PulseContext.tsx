@@ -90,7 +90,7 @@ export function PulseProvider({ children }: { children: ReactNode }) {
     if (savedUser) {
       try {
         setUser(JSON.parse(savedUser));
-      } catch {}
+      } catch { }
     }
   }, []);
 
@@ -101,7 +101,7 @@ export function PulseProvider({ children }: { children: ReactNode }) {
       if (typeof document !== "undefined") {
         document.cookie = "nsct_demo_mode=true; path=/; max-age=86400; SameSite=Lax";
       }
-    } catch {}
+    } catch { }
     loadSampleProgress();
   };
 
@@ -110,7 +110,7 @@ export function PulseProvider({ children }: { children: ReactNode }) {
       const updated = { ...prev, name, email };
       try {
         localStorage.setItem("nsct_user", JSON.stringify(updated));
-      } catch {}
+      } catch { }
       return updated;
     });
   };
@@ -119,7 +119,7 @@ export function PulseProvider({ children }: { children: ReactNode }) {
     setUser(profile);
     try {
       localStorage.setItem("nsct_user", JSON.stringify(profile));
-    } catch {}
+    } catch { }
   };
 
   const logout = async () => {
@@ -130,14 +130,14 @@ export function PulseProvider({ children }: { children: ReactNode }) {
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
       );
       await supabase.auth.signOut();
-    } catch {}
+    } catch { }
     if (typeof document !== "undefined") {
       document.cookie = "nsct_demo_mode=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     }
     setUser(DEFAULT_DEMO_USER);
     try {
       localStorage.removeItem("nsct_user");
-    } catch {}
+    } catch { }
   };
 
   // 3. Subject Areas
@@ -209,7 +209,7 @@ export function PulseProvider({ children }: { children: ReactNode }) {
     setTestHistory((prev) => [result, ...prev]);
     try {
       localStorage.setItem("nsct_latest_test", JSON.stringify(result));
-    } catch {}
+    } catch { }
 
     // Persist to test_attempts in DB for authenticated or demo user
     if (user?.id) {

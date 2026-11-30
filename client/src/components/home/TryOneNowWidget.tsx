@@ -196,7 +196,7 @@ export function TryOneNowWidget() {
     <div className="w-full max-w-[440px] flex flex-col items-center">
       {/* Main Card */}
       <div className="w-full bg-surface interactive-card card-spotlight rounded-3xl p-6 sm:p-7 shadow-2xl border border-subtle transition-all relative overflow-hidden backdrop-blur-md">
-        
+
         {/* Top Header Row with dynamic question counter */}
         <div className="flex items-center justify-between pb-3.5 border-b border-subtle/80 mb-4">
           <div className="flex items-center gap-2">
@@ -220,13 +220,12 @@ export function TryOneNowWidget() {
           </div>
 
           <span
-            className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md ${
-              currentQ.difficulty === "Easy"
-                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                : currentQ.difficulty === "Moderate"
+            className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md ${currentQ.difficulty === "Easy"
+              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+              : currentQ.difficulty === "Moderate"
                 ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
                 : "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20"
-            }`}
+              }`}
           >
             {currentQ.difficulty}
           </span>
@@ -271,15 +270,14 @@ export function TryOneNowWidget() {
               >
                 <div className="flex items-center gap-3">
                   <span
-                    className={`w-5 h-5 rounded-md text-[11px] flex items-center justify-center font-mono font-bold transition-colors ${
-                      isSelected
-                        ? isThisCorrect
-                          ? "bg-lime text-lime-dark font-black"
-                          : "bg-red-500 text-white"
-                        : isThisCorrect && selectedOption !== null
+                    className={`w-5 h-5 rounded-md text-[11px] flex items-center justify-center font-mono font-bold transition-colors ${isSelected
+                      ? isThisCorrect
+                        ? "bg-lime text-lime-dark font-black"
+                        : "bg-red-500 text-white"
+                      : isThisCorrect && selectedOption !== null
                         ? "bg-lime text-lime-dark font-black"
                         : "bg-surface border border-subtle text-muted"
-                    }`}
+                      }`}
                   >
                     {letter}
                   </span>
@@ -302,9 +300,8 @@ export function TryOneNowWidget() {
           <div className="p-3.5 rounded-xl bg-canvas border border-subtle text-xs leading-relaxed space-y-1.5 mb-3 transition-all animate-fadeIn">
             <div className="flex items-center justify-between">
               <span
-                className={`font-mono font-bold text-[11px] uppercase tracking-wider ${
-                  isCorrect ? "text-primary" : "text-red-500"
-                }`}
+                className={`font-mono font-bold text-[11px] uppercase tracking-wider ${isCorrect ? "text-primary" : "text-red-500"
+                  }`}
               >
                 {isCorrect ? "✓ Correct!" : "✗ Incorrect"}
               </span>
@@ -346,11 +343,10 @@ export function TryOneNowWidget() {
               key={diff}
               type="button"
               onClick={() => handleDifficultyChange(diff)}
-              className={`px-4 py-1.5 rounded-full text-xs transition-all duration-200 cursor-pointer ${
-                isActive
-                  ? "bg-elevated !text-[#F7F5EE] border border-elevated font-black shadow-md scale-105"
-                  : "bg-surface/90 border border-subtle text-muted hover:border-primary hover:text-primary"
-              }`}
+              className={`px-4 py-1.5 rounded-full text-xs transition-all duration-200 cursor-pointer ${isActive
+                ? "bg-elevated !text-[#F7F5EE] border border-elevated font-black shadow-md scale-105"
+                : "bg-surface/90 border border-subtle text-muted hover:border-primary hover:text-primary"
+                }`}
             >
               {diff}
             </button>
