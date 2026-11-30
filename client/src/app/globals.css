@@ -61,8 +61,7 @@ body {
 }
 
 /* High-contrast elevated text: MUST always be cream/white on dark containers */
-.text-elevated,
-[class*="text-elevated"] {
+.text-elevated {
   color: var(--text-elevated) !important;
 }
 
