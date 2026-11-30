@@ -2,12 +2,14 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Sliders, ArrowRight } from "lucide-react";
+import { Check, Sliders, ArrowRight, LogIn } from "lucide-react";
 import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
 import { PracticeDifficulty } from "@/types/nsct";
+import { usePulse } from "@/context/PulseContext";
 
 export default function PracticeBuilderPage() {
   const router = useRouter();
+  const { user, loginDemoStudent, testHistory } = usePulse();
 
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | "all">("prog-fund");
   const [difficulty, setDifficulty] = useState<PracticeDifficulty>("Mixed");
@@ -24,10 +26,23 @@ export default function PracticeBuilderPage() {
   };
 
   const handleStartPractice = () => {
+    if (!user) {
+      router.push("/login?redirect=/practice");
+      return;
+    }
     router.push(
       `/quiz?subject=${selectedSubjectId}&difficulty=${difficulty}&count=${questionCount}`
     );
   };
+
+  const totalCompletedQuestions = testHistory.reduce((sum, t) => {
+    if (isAllSubjects) return sum + (t.correctCount + t.incorrectCount);
+    if (t.config?.subjectId === selectedSubjectId) return sum + (t.correctCount + t.incorrectCount);
+    return sum;
+  }, 0);
+
+  const availableQuestions = isAllSubjects ? 3210 : 300;
+  const completedPct = availableQuestions > 0 ? Math.min(100, Math.round((totalCompletedQuestions / availableQuestions) * 100)) : 0;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14">
@@ -264,22 +279,46 @@ export default function PracticeBuilderPage() {
 
               <div className="flex items-center justify-between">
                 <span className="text-muted">Available</span>
-                <span className="font-mono !text-[#F7F5EE]">100 questions</span>
+                <span className="font-mono !text-[#F7F5EE]">{availableQuestions} questions</span>
               </div>
 
               <div className="flex items-center justify-between">
                 <span className="text-muted">You&apos;ve completed</span>
-                <span className="font-mono !text-[#F7F5EE]">18/100 (18%)</span>
+                <span className="font-mono !text-[#F7F5EE]">
+                  {totalCompletedQuestions}/{availableQuestions} ({completedPct}%)
+                </span>
               </div>
             </div>
 
-            {/* Big Electric Lime CTA Button matching Video */}
-            <button
-              onClick={handleStartPractice}
-              className="w-full inline-flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-lime text-lime-dark font-black text-sm hover:opacity-95 hover:scale-[1.02] transition-all shadow-lime-glow group"
-            >
-              <span>Start practice →</span>
-            </button>
+            {/* CTA Button: Enforce Login for Guests or Start for Authenticated / Demo */}
+            {user ? (
+              <button
+                onClick={handleStartPractice}
+                className="w-full inline-flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-lime text-lime-dark font-black text-sm hover:opacity-95 hover:scale-[1.02] transition-all shadow-lime-glow group cursor-pointer"
+              >
+                <span>Start practice →</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              </button>
+            ) : (
+              <div className="space-y-3">
+                <button
+                  onClick={handleStartPractice}
+                  className="w-full inline-flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-lime text-lime-dark font-black text-sm hover:opacity-95 hover:scale-[1.02] transition-all shadow-lime-glow group cursor-pointer"
+                >
+                  <LogIn className="w-4 h-4" />
+                  <span>Please Log In to Start Practice →</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    loginDemoStudent();
+                  }}
+                  className="w-full text-center py-2 px-3 rounded-xl bg-canvas/40 border border-subtle/50 text-[11px] font-mono text-muted hover:text-lime hover:border-lime/40 transition-colors cursor-pointer"
+                >
+                  ⚡ Or Try Demo Candidate Mode (Instant)
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

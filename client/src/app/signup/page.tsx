@@ -29,6 +29,8 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [step, setStep] = useState<"form" | "otp">("form");
+  const [otpCode, setOtpCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -37,32 +39,24 @@ export default function SignupPage() {
     router.push("/dashboard");
   };
 
-  const handleGoogleSignup = async () => {
-    if (!isSupabaseConfigured()) {
-      handleDemoBypass();
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
-        },
-      });
-      if (error) throw error;
-    } catch (err: any) {
-      console.error("[Google Auth Error]:", err);
-      setErrorMessage(err.message || "Google sign-in failed. You can use the demo bypass.");
-      setIsLoading(false);
-    }
-  };
-
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setErrorMessage(null);
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      setErrorMessage("Please enter a valid email address (e.g. name@university.edu.pk).");
+      setIsLoading(false);
+      return;
+    }
+
+    if (password.length < 6) {
+      setErrorMessage("Password must be at least 6 characters long.");
+      setIsLoading(false);
+      return;
+    }
 
     const fullName = `${firstName} ${lastName}`.trim() || "Candidate";
 
@@ -72,7 +66,7 @@ export default function SignupPage() {
         id: user?.id || `usr-${Date.now()}`,
         role: "Student (HEC NSCT Candidate)",
         name: fullName,
-        email,
+        email: email.trim(),
         studentCode: user?.studentCode || "CUI-2026",
       });
       router.push("/onboarding");
@@ -82,7 +76,7 @@ export default function SignupPage() {
     try {
       // 1. Supabase strictly handles user authentication
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: email.trim(),
         password,
         options: {
           data: {
@@ -98,23 +92,77 @@ export default function SignupPage() {
           id: data.user.id,
           role: "Student (HEC NSCT Candidate)",
           name: fullName,
-          email,
+          email: email.trim(),
           studentCode: user?.studentCode || "CUI-2026",
         });
+
+        // If user session is established immediately (e.g. auto-confirm enabled)
+        if (data.session) {
+          router.push("/onboarding");
+          return;
+        } else {
+          // If confirmation / OTP email was dispatched
+          setStep("otp");
+          return;
+        }
       }
 
       router.push("/onboarding");
     } catch (err: any) {
       console.error("[Signup Error]:", err);
-      setErrorMessage(err.message || "Sign-up failed. Continuing to onboarding.");
-      setStudentProfile({
-        id: user?.id || `usr-${Date.now()}`,
-        role: "Student (HEC NSCT Candidate)",
-        name: fullName,
-        email,
-        studentCode: user?.studentCode || "CUI-2026",
-      });
-      setTimeout(() => router.push("/onboarding"), 800);
+      // If user already registered, provide helpful guidance
+      if (err.message?.includes("User already registered")) {
+        setErrorMessage("An account with this email already exists. Please Sign In.");
+      } else {
+        setErrorMessage(err.message || "Sign-up failed. Continuing to onboarding.");
+        setStudentProfile({
+          id: user?.id || `usr-${Date.now()}`,
+          role: "Student (HEC NSCT Candidate)",
+          name: fullName,
+          email: email.trim(),
+          studentCode: user?.studentCode || "CUI-2026",
+        });
+        setTimeout(() => router.push("/onboarding"), 800);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setErrorMessage(null);
+
+    if (!otpCode.trim()) {
+      setErrorMessage("Please enter the verification code.");
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      if (isSupabaseConfigured()) {
+        const { data, error } = await supabase.auth.verifyOtp({
+          email: email.trim(),
+          token: otpCode.trim(),
+          type: "signup",
+        });
+
+        if (error) {
+          // Try email type
+          const { error: err2 } = await supabase.auth.verifyOtp({
+            email: email.trim(),
+            token: otpCode.trim(),
+            type: "email",
+          });
+          if (err2) throw error;
+        }
+      }
+
+      router.push("/onboarding");
+    } catch (err: any) {
+      console.error("[OTP Verify Error]:", err);
+      setErrorMessage(err.message || "Invalid or expired verification code.");
     } finally {
       setIsLoading(false);
     }
@@ -274,124 +322,126 @@ export default function SignupPage() {
           )}
 
           {/* Form Area */}
-          <form onSubmit={handleSignup} className="space-y-3.5">
-            
-            {/* Google OAuth Button */}
-            <button
-              type="button"
-              onClick={handleGoogleSignup}
-              disabled={isLoading}
-              className="w-full py-3 px-4 rounded-2xl border border-subtle bg-surface hover:bg-canvas text-xs font-bold text-primary flex items-center justify-center gap-2.5 shadow-sm hover:shadow transition-all cursor-pointer"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24">
-                <path
-                  fill="#4285F4"
-                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                />
-              </svg>
-              <span>Sign up with Google</span>
-            </button>
+          {step === "otp" ? (
+            <form onSubmit={handleVerifyOtp} className="space-y-4">
+              <div className="p-4 rounded-2xl bg-canvas border border-subtle space-y-2">
+                <span className="text-xs font-mono uppercase text-lime font-bold">Email Verification</span>
+                <p className="text-xs text-muted">
+                  We sent a verification code to <span className="font-bold text-primary">{email}</span>. Please enter the OTP code below to confirm your account:
+                </p>
+              </div>
 
-            {/* Refined Divider */}
-            <div className="flex items-center gap-3 my-1.5">
-              <div className="flex-1 h-px bg-subtle" />
-              <span className="text-[10px] font-mono text-muted tracking-widest uppercase">
-                OR WITH EMAIL
-              </span>
-              <div className="flex-1 h-px bg-subtle" />
-            </div>
-
-            {/* Name Grid */}
-            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-primary">First name</label>
-                <div className="relative">
-                  <User className="w-3.5 h-3.5 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <label className="block text-xs font-bold text-primary">6-Digit Verification OTP</label>
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
+                  placeholder="123456"
+                  className="w-full text-center tracking-widest font-mono text-lg py-3 rounded-2xl bg-canvas border border-subtle text-primary focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full py-3.5 rounded-2xl bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-all shadow-lime-glow flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <span>{isLoading ? "Verifying..." : "Verify & Continue to Setup →"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStep("form")}
+                className="w-full text-center text-xs text-muted hover:text-primary transition-colors underline"
+              >
+                ← Back to Edit Details
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleSignup} className="space-y-3.5">
+              {/* Name Grid */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-primary">First name</label>
+                  <div className="relative">
+                    <User className="w-3.5 h-3.5 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      required
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      placeholder="Candidate"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-canvas border border-subtle text-xs sm:text-sm text-primary placeholder:text-muted/60 focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-primary">Last name</label>
                   <input
                     type="text"
                     required
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="Talha"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-canvas border border-subtle text-xs sm:text-sm text-primary placeholder:text-muted/60 focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    placeholder="Name"
+                    className="w-full px-3.5 py-2.5 rounded-2xl bg-canvas border border-subtle text-xs sm:text-sm text-primary placeholder:text-muted/60 focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
                   />
                 </div>
               </div>
 
+              {/* Email Field */}
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-primary">Last name</label>
-                <input
-                  type="text"
-                  required
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  placeholder="Rehman"
-                  className="w-full px-3.5 py-2.5 rounded-2xl bg-canvas border border-subtle text-xs sm:text-sm text-primary placeholder:text-muted/60 focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
-                />
+                <label className="block text-xs font-bold text-primary">Email address</label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@university.edu.pk"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-canvas border border-subtle text-xs sm:text-sm text-primary placeholder:text-muted/60 focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
+                  />
+                </div>
               </div>
-            </div>
 
-            {/* Email Field */}
-            <div className="space-y-1">
-              <label className="block text-xs font-bold text-primary">Email address</label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@university.edu.pk"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-canvas border border-subtle text-xs sm:text-sm text-primary placeholder:text-muted/60 focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
-                />
+              {/* Password Field */}
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-primary">Password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 6 characters"
+                    className="w-full pl-10 pr-11 py-2.5 rounded-2xl bg-canvas border border-subtle text-xs sm:text-sm text-primary placeholder:text-muted/60 focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted hover:text-primary transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
-            </div>
 
-            {/* Password Field */}
-            <div className="space-y-1">
-              <label className="block text-xs font-bold text-primary">Password</label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Create a strong password"
-                  className="w-full pl-10 pr-11 py-2.5 rounded-2xl bg-canvas border border-subtle text-xs sm:text-sm text-primary placeholder:text-muted/60 focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted hover:text-primary transition-colors"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            {/* Primary Action Button */}
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full py-3.5 rounded-2xl bg-elevated !text-[#F7F5EE] hover:opacity-95 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-xl mt-3 cursor-pointer disabled:opacity-50"
-            >
-              <span>{isLoading ? "Setting up..." : "Continue to University Setup"}</span>
-              <ArrowRight className="w-4 h-4 text-[#C6F432]" />
-            </button>
-          </form>
+              {/* Primary Action Button */}
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full py-3.5 rounded-2xl bg-elevated !text-[#F7F5EE] hover:opacity-95 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-xl mt-3 cursor-pointer disabled:opacity-50"
+              >
+                <span>{isLoading ? "Validating & Creating Account..." : "Continue to University Setup"}</span>
+                <ArrowRight className="w-4 h-4 text-[#C6F432]" />
+              </button>
+            </form>
+          )}
 
           {/* Bottom Security Footer */}
           <div className="text-center text-[11px] text-muted pt-3 border-t border-subtle flex items-center justify-center gap-2">

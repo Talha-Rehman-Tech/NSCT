@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import confetti from "canvas-confetti";
 import {
@@ -21,7 +22,7 @@ import { usePulse } from "@/context/PulseContext";
 function QuizArenaContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { saveTestResult } = usePulse();
+  const { saveTestResult, user } = usePulse();
 
   const subjectParam = searchParams.get("subject") || "prog-fund";
   const difficultyParam = searchParams.get("difficulty") || "Mixed";
@@ -29,6 +30,7 @@ function QuizArenaContent() {
 
   const [questions, setQuestions] = useState<Question[]>([]);
   const [isLoadingQuestions, setIsLoadingQuestions] = useState(true);
+  const [completedSession, setCompletedSession] = useState<any | null>(null);
 
   // Fetch verified questions from PostgreSQL database
   useEffect(() => {
@@ -41,6 +43,9 @@ function QuizArenaContent() {
           difficulty: difficultyParam,
           count: String(countParam),
         });
+        if (user?.id) {
+          queryParams.append("userId", user.id);
+        }
 
         const res = await fetch(`/api/v1/content/questions?${queryParams.toString()}`);
         if (res.ok) {
@@ -246,16 +251,30 @@ function QuizArenaContent() {
 
     try {
       confetti({
-        particleCount: 75,
-        spread: 60,
+        particleCount: 100,
+        spread: 70,
         origin: { y: 0.6 },
-        colors: ["#C6F432", "#0D0F0C", "#F59E0B"],
+        colors: ["#C6F432", "#0D0F0C", "#F59E0B", "#10B981"],
       });
+      setTimeout(() => {
+        confetti({
+          particleCount: 50,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0 },
+          colors: ["#C6F432", "#0D0F0C"],
+        });
+        confetti({
+          particleCount: 50,
+          angle: 120,
+          spread: 55,
+          origin: { x: 1 },
+          colors: ["#C6F432", "#0D0F0C"],
+        });
+      }, 300);
     } catch {}
 
-    setTimeout(() => {
-      router.push("/review");
-    }, 500);
+    setCompletedSession(sessionResult);
   };
 
   if (isLoadingQuestions) {
@@ -266,6 +285,74 @@ function QuizArenaContent() {
         </div>
         <h2 className="text-xl font-bold text-primary">Loading Verified HEC NSCT Questions...</h2>
         <p className="text-xs text-muted font-mono">Sampling from 3,210 verified questions in PostgreSQL</p>
+      </div>
+    );
+  }
+
+  // Celebration Screen on Quiz Completion
+  if (completedSession) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-12 sm:py-20 animate-in fade-in zoom-in-95 duration-300">
+        <div className="bg-elevated text-elevated rounded-3xl p-8 sm:p-12 border border-subtle shadow-2xl relative overflow-hidden text-center space-y-8">
+          <div className="absolute right-0 top-0 w-80 h-80 bg-lime/10 rounded-full blur-3xl pointer-events-none" />
+
+          {/* Celebration Pill */}
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-lime/15 border border-lime/30 text-lime font-mono text-xs font-bold shadow-sm">
+            <span>🎉 PRACTICE SET COMPLETE</span>
+          </div>
+
+          <div className="space-y-3">
+            <h1 className="text-3xl sm:text-5xl font-black text-elevated tracking-tight">
+              {completedSession.accuracy >= 80
+                ? "Outstanding Work!"
+                : completedSession.accuracy >= 60
+                ? "Good Effort! Keep Pushing!"
+                : "Set Finished — Review Weak Concepts"}
+            </h1>
+            <p className="text-sm sm:text-base text-muted max-w-lg mx-auto leading-relaxed">
+              Your results for <span className="font-bold text-elevated">{completedSession.subjectName}</span> have been saved. Your cognitive telemetry and readiness index have been updated.
+            </p>
+          </div>
+
+          {/* 3 Metric Badges */}
+          <div className="grid grid-cols-3 gap-3 sm:gap-4 max-w-lg mx-auto">
+            <div className="p-4 rounded-2xl bg-canvas/10 border border-subtle/40">
+              <span className="text-[10px] font-mono uppercase text-muted block mb-1">Score</span>
+              <span className="text-2xl sm:text-3xl font-black font-mono text-lime">
+                {completedSession.accuracy}%
+              </span>
+            </div>
+            <div className="p-4 rounded-2xl bg-canvas/10 border border-subtle/40">
+              <span className="text-[10px] font-mono uppercase text-muted block mb-1">Solved</span>
+              <span className="text-2xl sm:text-3xl font-black font-mono text-elevated">
+                {completedSession.correctCount}/{completedSession.totalQuestions}
+              </span>
+            </div>
+            <div className="p-4 rounded-2xl bg-canvas/10 border border-subtle/40">
+              <span className="text-[10px] font-mono uppercase text-muted block mb-1">Avg Pace</span>
+              <span className="text-2xl sm:text-3xl font-black font-mono text-lime">
+                {completedSession.avgTimeSec}s
+              </span>
+            </div>
+          </div>
+
+          {/* Two Action Buttons */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
+            <Link
+              href="/review"
+              className="w-full sm:w-auto px-6 py-3.5 rounded-full bg-surface text-primary border border-subtle hover:border-primary text-xs sm:text-sm font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>Review Answers & Explanations</span>
+            </Link>
+
+            <Link
+              href="/dashboard"
+              className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-opacity shadow-lime-glow flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>Analyze Results on Dashboard →</span>
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }

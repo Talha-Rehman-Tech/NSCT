@@ -75,14 +75,14 @@ export function PulseProvider({ children }: { children: ReactNode }) {
   // 2. User State
   const DEFAULT_DEMO_USER: StudentProfile = {
     id: "usr-demo-01",
-    name: "Talha (Demo Candidate)",
-    email: "talha.demo@cui.edu.pk",
-    role: "Student (HEC NSCT Candidate)",
+    name: "Demo Candidate",
+    email: "demo@nsctpulse.edu.pk",
+    role: "Demo Student (HEC Candidate)",
     campus: "COMSATS University",
     university: "COMSATS University",
     semester: "7th Semester",
-    phoneNumber: "+92 300 1234567",
-    studentCode: "CUI-2026",
+    phoneNumber: "+92 300 0000000",
+    studentCode: "DEMO-2026",
   };
 
   const [user, setUser] = useState<StudentProfile | null>(null);
@@ -149,7 +149,6 @@ export function PulseProvider({ children }: { children: ReactNode }) {
         document.cookie = "nsct_demo_mode=true; path=/; max-age=86400; SameSite=Lax";
       }
     } catch { }
-    loadSampleProgress();
   };
 
   const updateUser = (name: string, email: string) => {
