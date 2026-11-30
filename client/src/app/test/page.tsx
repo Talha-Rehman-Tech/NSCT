@@ -242,11 +242,10 @@ function TestEngineContent() {
         <div className="flex items-center gap-2">
           {session.durationMinutes > 0 && secondsRemaining !== null ? (
             <div
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs sm:text-sm font-mono font-bold transition-colors ${
-                secondsRemaining < 120
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs sm:text-sm font-mono font-bold transition-colors ${secondsRemaining < 120
                   ? "bg-red-50 text-red-600 border-red-300 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900 animate-pulse"
                   : "bg-[#FAF8F5] text-[#141517] dark:bg-[#1F2125] dark:text-white border-[#E6E2D8] dark:border-[#333]"
-              }`}
+                }`}
             >
               <Clock className="w-4 h-4 text-[#84CC16]" />
               <span>{formatTime(secondsRemaining)}</span>
@@ -291,11 +290,10 @@ function TestEngineContent() {
                 {/* Flag for Review */}
                 <button
                   onClick={handleToggleFlag}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${
-                    isFlagged
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${isFlagged
                       ? "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
                       : "bg-[#FAF8F5] text-gray-500 border-[#E6E2D8] dark:bg-[#202226] dark:text-gray-400 dark:border-[#333] hover:text-black dark:hover:text-white"
-                  }`}
+                    }`}
                   title="Flag question to review before submitting"
                 >
                   <Flag className={`w-3.5 h-3.5 ${isFlagged ? "fill-amber-500 text-amber-500" : ""}`} />
@@ -325,30 +323,27 @@ function TestEngineContent() {
                     <button
                       key={idx}
                       onClick={() => handleSelectOption(idx)}
-                      className={`w-full text-left p-4 rounded-2xl border text-sm sm:text-base font-medium flex items-center justify-between transition-all duration-150 ${
-                        isSelected
+                      className={`w-full text-left p-4 rounded-2xl border text-sm sm:text-base font-medium flex items-center justify-between transition-all duration-150 ${isSelected
                           ? "bg-[#EBFCD0] !text-[#0D0F0C] border-[#84CC16] shadow-sm font-semibold dark:bg-[#1A2612] dark:!text-[#F7F5EE] dark:border-[#C6F432] dark:shadow-[0_0_20px_rgba(198,244,50,0.12)]"
                           : "bg-white dark:bg-[#1A1C1F] border-[#E8E4DA] dark:border-[#2C2E33] hover:border-black dark:hover:border-white text-[#333] dark:text-[#CCC]"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-3.5">
                         <span
-                          className={`w-7 h-7 rounded-xl font-mono text-xs font-bold flex items-center justify-center transition-colors ${
-                            isSelected
+                          className={`w-7 h-7 rounded-xl font-mono text-xs font-bold flex items-center justify-center transition-colors ${isSelected
                               ? "bg-[#0D0F0C] !text-[#C6F432] dark:bg-[#C6F432] dark:!text-[#0D0F0C] font-black"
                               : "bg-[#FAF8F5] dark:bg-[#25282E] text-gray-600 dark:text-gray-300 border border-[#E5E1D7] dark:border-[#333]"
-                          }`}
+                            }`}
                         >
                           {letter}
                         </span>
                         <span className={isSelected ? "!text-[#0D0F0C] dark:!text-[#F7F5EE] font-semibold" : ""}>{option}</span>
                       </div>
                       <div
-                        className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
-                          isSelected
+                        className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${isSelected
                             ? "bg-[#0D0F0C] text-[#C6F432] dark:bg-[#C6F432] dark:text-[#0D0F0C] shadow-sm"
                             : "border border-gray-300 dark:border-gray-600"
-                        }`}
+                          }`}
                       >
                         {isSelected && (
                           <CheckCircle className="w-4 h-4" />
