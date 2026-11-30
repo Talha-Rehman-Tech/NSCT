@@ -327,7 +327,7 @@ function TestEngineContent() {
                       onClick={() => handleSelectOption(idx)}
                       className={`w-full text-left p-4 rounded-2xl border text-sm sm:text-base font-medium flex items-center justify-between transition-all duration-150 ${
                         isSelected
-                          ? "bg-[#141517] text-white dark:bg-[#BEF264] dark:text-black border-black dark:border-[#BEF264] shadow-md font-semibold"
+                          ? "bg-[#EBFCD0] !text-[#0D0F0C] border-[#84CC16] shadow-sm font-semibold dark:bg-[#1A2612] dark:!text-[#F7F5EE] dark:border-[#C6F432] dark:shadow-[0_0_20px_rgba(198,244,50,0.12)]"
                           : "bg-white dark:bg-[#1A1C1F] border-[#E8E4DA] dark:border-[#2C2E33] hover:border-black dark:hover:border-white text-[#333] dark:text-[#CCC]"
                       }`}
                     >
@@ -335,23 +335,23 @@ function TestEngineContent() {
                         <span
                           className={`w-7 h-7 rounded-xl font-mono text-xs font-bold flex items-center justify-center transition-colors ${
                             isSelected
-                              ? "bg-white/20 text-white dark:bg-black/20 dark:text-black"
+                              ? "bg-[#0D0F0C] !text-[#C6F432] dark:bg-[#C6F432] dark:!text-[#0D0F0C] font-black"
                               : "bg-[#FAF8F5] dark:bg-[#25282E] text-gray-600 dark:text-gray-300 border border-[#E5E1D7] dark:border-[#333]"
                           }`}
                         >
                           {letter}
                         </span>
-                        <span>{option}</span>
+                        <span className={isSelected ? "!text-[#0D0F0C] dark:!text-[#F7F5EE] font-semibold" : ""}>{option}</span>
                       </div>
                       <div
-                        className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                        className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
                           isSelected
-                            ? "border-[#BEF264] dark:border-black bg-[#BEF264] dark:bg-black"
-                            : "border-gray-300 dark:border-gray-600"
+                            ? "bg-[#0D0F0C] text-[#C6F432] dark:bg-[#C6F432] dark:text-[#0D0F0C] shadow-sm"
+                            : "border border-gray-300 dark:border-gray-600"
                         }`}
                       >
                         {isSelected && (
-                          <div className="w-1.5 h-1.5 rounded-full bg-black dark:bg-[#BEF264]" />
+                          <CheckCircle className="w-4 h-4" />
                         )}
                       </div>
                     </button>

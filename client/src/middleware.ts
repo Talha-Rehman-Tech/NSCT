@@ -31,7 +31,7 @@ export async function middleware(request: NextRequest) {
   // 3. Evaluator Demo Bypass via cookie
   const isDemoStudent = request.cookies.get("nsct_demo_mode")?.value === "true";
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "http://127.0.0.1:54321";
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321";
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key";
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {

@@ -18,6 +18,7 @@ interface PulseContextType {
   loginDemoStudent: () => void;
   updateUser: (name: string, email: string) => void;
   setStudentProfile: (profile: StudentProfile) => void;
+  syncUserProfile: () => Promise<void>;
   logout: () => Promise<void>;
 
   // Syllabus & Masteries
@@ -84,14 +85,48 @@ export function PulseProvider({ children }: { children: ReactNode }) {
 
   const [user, setUser] = useState<StudentProfile>(DEFAULT_DEMO_USER);
 
-  useEffect(() => {
-    // Check saved user in storage
+  const syncUserProfile = async () => {
+    try {
+      const { createBrowserClient } = await import("@supabase/ssr");
+      const supabase = createBrowserClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321",
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
+      );
+
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      if (authUser) {
+        const { apiFetch } = await import("@/services/apiClient");
+        const res = await apiFetch("/api/v1/me");
+        const p = res?.profile;
+        if (p) {
+          const synced: StudentProfile = {
+            id: authUser.id,
+            name: p.displayName || p.display_name || authUser.email?.split("@")[0] || "Student",
+            email: authUser.email || p.email,
+            role: "Student (HEC NSCT Candidate)",
+            campus: p.university || "COMSATS University",
+            university: p.university || "COMSATS University",
+            semester: p.semester || "7th Semester",
+            phoneNumber: p.phoneNumber || p.phone_number || "",
+            studentCode: p.roomCode || p.room_code || "CUI-2026",
+          };
+          setUser(synced);
+          localStorage.setItem("nsct_user", JSON.stringify(synced));
+          return;
+        }
+      }
+    } catch {}
+
     const savedUser = localStorage.getItem("nsct_user");
     if (savedUser) {
       try {
         setUser(JSON.parse(savedUser));
-      } catch { }
+      } catch {}
     }
+  };
+
+  useEffect(() => {
+    syncUserProfile();
   }, []);
 
   const loginDemoStudent = () => {
@@ -266,6 +301,7 @@ export function PulseProvider({ children }: { children: ReactNode }) {
         loginDemoStudent,
         updateUser,
         setStudentProfile,
+        syncUserProfile,
         logout,
         subjectAreas,
         updateSubjectAccuracy,

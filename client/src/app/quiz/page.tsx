@@ -268,7 +268,7 @@ function QuizArenaContent() {
                     onClick={() => handleSelectAnswer(idx)}
                     className={`w-full text-left p-4 rounded-2xl border transition-all duration-150 flex items-center justify-between text-xs sm:text-sm font-medium ${
                       isSelected
-                        ? "bg-[#EBFCD0] text-[#0D0F0C] border-[#84CC16] shadow-sm font-semibold dark:bg-[#1A2612] dark:text-[#F7F5EE] dark:border-[#C6F432] dark:shadow-[0_0_20px_rgba(198,244,50,0.12)]"
+                        ? "bg-[#EBFCD0] !text-[#0D0F0C] border-[#84CC16] shadow-sm font-semibold dark:bg-[#1A2612] dark:!text-[#F7F5EE] dark:border-[#C6F432] dark:shadow-[0_0_20px_rgba(198,244,50,0.12)]"
                         : "bg-surface border-subtle hover:border-primary/60 hover:bg-canvas/40 text-primary"
                     }`}
                   >
@@ -276,7 +276,7 @@ function QuizArenaContent() {
                       <span
                         className={`w-6 h-6 rounded-lg font-mono font-bold text-xs flex items-center justify-center shrink-0 transition-colors ${
                           isSelected
-                            ? "bg-[#0D0F0C] text-[#C6F432] dark:bg-[#C6F432] dark:text-[#0D0F0C] font-black shadow-sm"
+                            ? "bg-[#0D0F0C] !text-[#C6F432] dark:bg-[#C6F432] dark:!text-[#0D0F0C] font-black shadow-sm"
                             : "bg-canvas border border-subtle text-primary"
                         }`}
                       >
@@ -285,7 +285,7 @@ function QuizArenaContent() {
                       <span
                         className={
                           isSelected
-                            ? "text-[#0D0F0C] dark:text-[#F7F5EE] font-semibold"
+                            ? "!text-[#0D0F0C] dark:!text-[#F7F5EE] font-semibold"
                             : "text-primary"
                         }
                       >
@@ -295,7 +295,7 @@ function QuizArenaContent() {
 
                     {/* Checkmark icon pill on the right when selected */}
                     {isSelected && (
-                      <span className="w-5 h-5 rounded-full bg-[#0D0F0C] text-[#C6F432] flex items-center justify-center shrink-0 dark:bg-[#C6F432] dark:text-[#0D0F0C] shadow-sm">
+                      <span className="w-5 h-5 rounded-full bg-[#0D0F0C] !text-[#C6F432] flex items-center justify-center shrink-0 dark:bg-[#C6F432] dark:!text-[#0D0F0C] shadow-sm">
                         <Check className="w-3.5 h-3.5 stroke-[3]" />
                       </span>
                     )}
@@ -380,13 +380,13 @@ function QuizArenaContent() {
 
                 if (isCurrent && isAnswered) {
                   btnStyle +=
-                    "bg-[#C6F432] text-[#0D0F0C] border-[#C6F432] ring-2 ring-white/60 dark:ring-white/40 font-black shadow-md";
+                    "bg-[#C6F432] !text-[#0D0F0C] border-[#C6F432] ring-2 ring-neutral-900/60 dark:ring-white/40 font-black shadow-md";
                 } else if (isCurrent) {
                   btnStyle +=
                     "bg-elevated !text-[#F7F5EE] border-elevated shadow-md ring-2 ring-lime font-bold";
                 } else if (isAnswered) {
                   btnStyle +=
-                    "bg-[#C6F432] text-[#0D0F0C] border-[#C6F432] font-black shadow-sm";
+                    "bg-[#C6F432] !text-[#0D0F0C] border-[#C6F432] font-black shadow-sm";
                 } else {
                   btnStyle +=
                     "bg-surface border-subtle text-primary hover:border-primary hover:bg-canvas/50 font-semibold";
@@ -407,15 +407,15 @@ function QuizArenaContent() {
             {/* Legend at bottom matching Video */}
             <div className="pt-4 border-t border-subtle space-y-2.5 text-xs">
               <div className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded-md bg-[#C6F432] shadow-sm"></span>
+                <span className="w-3.5 h-3.5 rounded-full bg-[#C6F432] shadow-sm"></span>
                 <span className="text-muted dark:text-neutral-300 text-[11px] font-medium">Answered</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded-md bg-surface border border-subtle"></span>
+                <span className="w-3.5 h-3.5 rounded-full bg-surface border border-subtle"></span>
                 <span className="text-muted dark:text-neutral-300 text-[11px] font-medium">Not yet</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded-md bg-elevated border border-lime ring-1 ring-lime/40"></span>
+                <span className="w-3.5 h-3.5 rounded-full bg-elevated border border-lime ring-1 ring-lime/40"></span>
                 <span className="text-muted dark:text-neutral-300 text-[11px] font-medium">Current</span>
               </div>
             </div>

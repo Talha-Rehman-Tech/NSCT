@@ -172,7 +172,7 @@ export default function ReviewPage() {
 
                 <div>
                   {isCorrect ? (
-                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#e9fbc7] text-[#0d0f0c] border border-[#a3e635] dark:bg-lime/25 dark:text-elevated">
+                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#EBFCD0] !text-[#0D0F0C] border border-[#84CC16] dark:bg-[#1A2612] dark:!text-[#F7F5EE] dark:border-[#C6F432]">
                       Correct
                     </span>
                   ) : hasAnswered ? (
@@ -211,7 +211,7 @@ export default function ReviewPage() {
 
                   if (isThisCorrect) {
                     rowStyle +=
-                      "bg-[#e9fbc7] text-[#0d0f0c] border-[#a3e635] font-semibold dark:bg-lime/20 dark:text-elevated dark:border-lime";
+                      "bg-[#EBFCD0] !text-[#0D0F0C] border-[#84CC16] font-semibold dark:bg-[#1A2612] dark:!text-[#F7F5EE] dark:border-[#C6F432] dark:shadow-[0_0_20px_rgba(198,244,50,0.12)]";
                   } else if (isUserPick && !isThisCorrect) {
                     rowStyle +=
                       "bg-red-50 border-red-400 text-red-700 dark:bg-red-500/15 dark:text-red-400";
@@ -226,18 +226,18 @@ export default function ReviewPage() {
                         <span
                           className={`w-5 h-5 rounded-md text-[11px] font-mono font-bold flex items-center justify-center shrink-0 ${
                             isThisCorrect
-                              ? "bg-elevated text-lime dark:bg-lime dark:text-lime-dark"
+                              ? "bg-[#0D0F0C] !text-[#C6F432] dark:bg-[#C6F432] dark:!text-[#0D0F0C] font-black"
                               : "bg-surface border border-subtle text-primary"
                           }`}
                         >
                           {letter}
                         </span>
-                        <span>{opt}</span>
+                        <span className={isThisCorrect ? "!text-[#0D0F0C] dark:!text-[#F7F5EE] font-semibold" : ""}>{opt}</span>
                       </div>
 
                       {/* Badges on right matching Video frame_025 */}
                       {isThisCorrect && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-elevated text-lime uppercase tracking-wider dark:bg-lime dark:text-lime-dark">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#0D0F0C] !text-[#C6F432] uppercase tracking-wider dark:bg-[#C6F432] dark:!text-[#0D0F0C]">
                           Correct answer
                         </span>
                       )}

@@ -251,7 +251,7 @@ export function TryOneNowWidget() {
                 "bg-canvas/50 border-subtle hover:border-primary/80 hover:bg-canvas text-primary";
             } else if (isThisCorrect) {
               btnClasses +=
-                "bg-[#EBFCD0] dark:bg-[#1A2612] border-[#84CC16] dark:border-[#C6F432] text-[#0D0F0C] dark:text-[#F7F5EE] font-semibold shadow-sm";
+                "bg-[#EBFCD0] dark:bg-[#1A2612] border-[#84CC16] dark:border-[#C6F432] !text-[#0D0F0C] dark:!text-[#F7F5EE] font-semibold shadow-sm";
             } else if (isSelected && !isThisCorrect) {
               btnClasses +=
                 "bg-red-500/15 border-red-500 text-red-600 dark:text-red-400 font-semibold";
@@ -272,16 +272,16 @@ export function TryOneNowWidget() {
                   <span
                     className={`w-5 h-5 rounded-md text-[11px] flex items-center justify-center font-mono font-bold transition-colors ${isSelected
                       ? isThisCorrect
-                        ? "bg-lime text-lime-dark font-black"
+                        ? "bg-[#0D0F0C] !text-[#C6F432] dark:bg-[#C6F432] dark:!text-[#0D0F0C] font-black"
                         : "bg-red-500 text-white"
                       : isThisCorrect && selectedOption !== null
-                        ? "bg-lime text-lime-dark font-black"
+                        ? "bg-[#0D0F0C] !text-[#C6F432] dark:bg-[#C6F432] dark:!text-[#0D0F0C] font-black"
                         : "bg-surface border border-subtle text-muted"
                       }`}
                   >
                     {letter}
                   </span>
-                  <span>{option}</span>
+                  <span className={isThisCorrect && selectedOption !== null ? "!text-[#0D0F0C] dark:!text-[#F7F5EE] font-semibold" : ""}>{option}</span>
                 </div>
 
                 {selectedOption !== null && isThisCorrect && (

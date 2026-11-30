@@ -1,0 +1,53 @@
+import { supabase } from "@/lib/supabase";
+
+const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:5000";
+
+export async function apiFetch<T = any>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+  const url = `${SERVER_URL}${path}`;
+
+  let token: string | null = null;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    token = session?.access_token || null;
+  } catch {}
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(options.headers as Record<string, string>),
+  };
+
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  if (typeof document !== "undefined" && document.cookie.includes("nsct_demo_mode=true")) {
+    headers["x-demo-bypass"] = "true";
+  }
+
+  const response = await fetch(url, {
+    ...options,
+    headers,
+    credentials: "include",
+  });
+
+  let json: any;
+  try {
+    json = await response.json();
+  } catch {
+    if (!response.ok) {
+      throw new Error(`HTTP Error ${response.status}`);
+    }
+    return {} as T;
+  }
+
+  if (!response.ok) {
+    const errorMsg = json?.error?.message || json?.error || "API Request Failed";
+    throw new Error(errorMsg);
+  }
+
+  return json;
+}
