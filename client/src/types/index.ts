@@ -28,6 +28,7 @@ export interface Question {
   options: string[];
   correctOptionIndex: number; // 0, 1, 2, 3
   benchmarkSec?: number;
+  targetSec?: number;
   explanation: {
     whyCorrect: string;
     whyIncorrect?: {

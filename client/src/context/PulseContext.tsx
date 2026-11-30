@@ -181,6 +181,31 @@ export function PulseProvider({ children }: { children: ReactNode }) {
         document.cookie = "nsct_demo_mode=true; path=/; max-age=86400; SameSite=Lax";
       }
     } catch { }
+    // Pre-populate sample test history if none exists so dashboard charts immediately show data
+    setTestHistory((prev) => {
+      if (prev.length === 0) {
+        return [{
+          id: "demo-session-101",
+          timestamp: Date.now() - 3600 * 1000 * 3,
+          config: {
+            mode: "full_weighted",
+            subjectId: "all",
+            difficulty: "Moderate",
+            questionCount: 20 as any,
+          },
+          subjectName: "Full Weighted Mock",
+          questions: [],
+          results: {},
+          totalQuestions: 20,
+          correctCount: 15,
+          incorrectCount: 5,
+          accuracy: 75,
+          totalTimeSec: 620,
+          avgTimeSec: 31,
+        }];
+      }
+      return prev;
+    });
   };
 
   const updateUser = (name: string, email: string) => {

@@ -66,7 +66,26 @@ function QuizArenaContent() {
       if (isMounted) {
         let pool = SAMPLE_NSCT_QUESTIONS;
         if (subjectParam !== "all") {
-          const filtered = pool.filter((q) => q.subjectId === subjectParam);
+          const filtered = pool.filter((q) => {
+            if (q.subjectId === subjectParam) return true;
+            if (
+              (q.subjectId === "programming-fundamentals" || q.subjectId === "prog-fund") &&
+              (subjectParam === "programming-fundamentals" || subjectParam === "prog-fund")
+            ) return true;
+            if (
+              (q.subjectId === "cyber-security" || q.subjectId === "cyber-sec") &&
+              (subjectParam === "cyber-security" || subjectParam === "cyber-sec")
+            ) return true;
+            if (
+              (q.subjectId === "networks-cloud" || q.subjectId === "network-cloud") &&
+              (subjectParam === "networks-cloud" || subjectParam === "network-cloud")
+            ) return true;
+            if (
+              (q.subjectId === "software-engineering" || q.subjectId === "software-eng") &&
+              (subjectParam === "software-engineering" || subjectParam === "software-eng")
+            ) return true;
+            return false;
+          });
           if (filtered.length > 0) pool = filtered;
         }
         setQuestions(pool.slice(0, Math.min(countParam, pool.length)));

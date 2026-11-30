@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Sliders, ArrowRight, LogIn } from "lucide-react";
+import Link from "next/link";
+import { Check, Sliders, ArrowRight, LogIn, Sparkles } from "lucide-react";
 import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
 import { PracticeDifficulty } from "@/types/nsct";
 import { usePulse } from "@/context/PulseContext";
@@ -13,7 +14,7 @@ export default function PracticeBuilderPage() {
 
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | "all">("prog-fund");
   const [difficulty, setDifficulty] = useState<PracticeDifficulty>("Mixed");
-  const [questionCount, setQuestionCount] = useState<10 | 20 | 50 | 100>(20);
+  const [questionCount, setQuestionCount] = useState<10 | 20 | 50 | 100 | 200>(20);
 
   const isAllSubjects = selectedSubjectId === "all";
   const currentSubjectObj = OFFICIAL_NSCT_SYLLABUS.find((s) => s.id === selectedSubjectId);
@@ -27,8 +28,7 @@ export default function PracticeBuilderPage() {
 
   const handleStartPractice = () => {
     if (!user) {
-      router.push("/login?redirect=/practice");
-      return;
+      loginDemoStudent();
     }
     router.push(
       `/quiz?subject=${selectedSubjectId}&difficulty=${difficulty}&count=${questionCount}`
@@ -202,13 +202,14 @@ export default function PracticeBuilderPage() {
                 { count: 20, label: "20", sub: "untimed" },
                 { count: 50, label: "50", sub: "untimed" },
                 { count: 100, label: "100", sub: "untimed" },
+                { count: 200, label: "200", sub: "full mock" },
               ].map((item) => {
                 const isSelected = questionCount === item.count;
                 return (
                   <button
                     key={item.count}
                     type="button"
-                    onClick={() => setQuestionCount(item.count as 10 | 20 | 50 | 100)}
+                    onClick={() => setQuestionCount(item.count as 10 | 20 | 50 | 100 | 200)}
                     className={`flex-1 py-2.5 text-center rounded-xl transition-all ${
                       isSelected
                         ? "bg-elevated !text-[#F7F5EE] shadow-sm"
@@ -296,7 +297,7 @@ export default function PracticeBuilderPage() {
                 onClick={handleStartPractice}
                 className="w-full inline-flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-lime text-lime-dark font-black text-sm hover:opacity-95 hover:scale-[1.02] transition-all shadow-lime-glow group cursor-pointer"
               >
-                <span>Start practice →</span>
+                <span>Start Practice ({questionCount} MCQs) →</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </button>
             ) : (
@@ -305,18 +306,15 @@ export default function PracticeBuilderPage() {
                   onClick={handleStartPractice}
                   className="w-full inline-flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-lime text-lime-dark font-black text-sm hover:opacity-95 hover:scale-[1.02] transition-all shadow-lime-glow group cursor-pointer"
                 >
-                  <LogIn className="w-4 h-4" />
-                  <span>Please Log In to Start Practice →</span>
+                  <Sparkles className="w-4 h-4" />
+                  <span>Start Practice as Demo Student ({questionCount} MCQs) →</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    loginDemoStudent();
-                  }}
-                  className="w-full text-center py-2 px-3 rounded-xl bg-canvas/40 border border-subtle/50 text-[11px] font-mono text-muted hover:text-lime hover:border-lime/40 transition-colors cursor-pointer"
+                <Link
+                  href="/login?redirect=/practice"
+                  className="block w-full text-center py-2 px-3 rounded-xl bg-canvas/40 border border-subtle/50 text-[11px] font-mono text-muted hover:text-lime hover:border-lime/40 transition-colors cursor-pointer"
                 >
-                  ⚡ Or Try Demo Candidate Mode (Instant)
-                </button>
+                  Or Log In with Real Account →
+                </Link>
               </div>
             )}
           </div>
