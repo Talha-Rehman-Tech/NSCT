@@ -129,6 +129,18 @@ export class ContentService {
 
     throw new AppError(`Question ${questionId} not found or not published.`, 404, "QUESTION_NOT_FOUND");
   }
+
+  async getQuestions(filter: {
+    subjectId?: string;
+    difficulty?: string;
+    count?: number;
+  }): Promise<any[]> {
+    return contentRepository.getQuestions(filter);
+  }
+
+  async evaluateAnswers(submissions: Array<{ questionId: string; selectedOptionIndex: number }>): Promise<any> {
+    return contentRepository.evaluateAnswers(submissions);
+  }
 }
 
 export const contentService = new ContentService();

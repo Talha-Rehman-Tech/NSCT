@@ -46,9 +46,9 @@ export default function OnboardingPage() {
   const router = useRouter();
   const { user, setStudentProfile, loginDemoStudent } = usePulse();
 
-  const [fullName, setFullName] = useState(user.name || "Talha Rehman");
-  const [email, setEmail] = useState(user.email || "talharehman2567@gmail.com");
-  const [phoneNumber, setPhoneNumber] = useState("+92 300 1234567");
+  const [fullName, setFullName] = useState(user?.name || "");
+  const [email, setEmail] = useState(user?.email || "");
+  const [phoneNumber, setPhoneNumber] = useState(user?.phoneNumber || "");
   const [selectedUni, setSelectedUni] = useState<UniversityOption>(UNIVERSITIES[0]);
   const [selectedSemester, setSelectedSemester] = useState(SEMESTERS[2]); // 7th Semester default
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -76,8 +76,8 @@ export default function OnboardingPage() {
     setIsSubmitting(true);
     setErrorMsg(null);
 
+    let currentUserId = user?.id || "usr-demo-01";
     try {
-      let currentUserId = user.id || "usr-demo-01";
       if (isSupabaseConfigured()) {
         const { data } = await supabase.auth.getUser();
         if (data?.user?.id) {
@@ -141,7 +141,8 @@ export default function OnboardingPage() {
       setErrorMsg(err.message || "An unexpected error occurred. Continuing with local profile.");
       const fallbackCode = `${selectedUni.prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
       setStudentProfile({
-        ...user,
+        id: currentUserId,
+        role: user?.role || "Student (HEC NSCT Candidate)",
         name: fullName,
         email,
         university: selectedUni.name,

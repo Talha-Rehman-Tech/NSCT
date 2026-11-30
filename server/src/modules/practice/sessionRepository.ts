@@ -58,7 +58,10 @@ export class SessionRepository {
 
   async attachQuestions(sessionId: string, questionIds: string[]): Promise<SessionQuestionRecord[]> {
     const supabase = getSupabaseAdmin();
-    const rows = questionIds.map((question_id, index) => ({
+    const validIds = questionIds.filter((id) => id && typeof id === "string");
+    if (validIds.length === 0) return [];
+
+    const rows = validIds.map((question_id, index) => ({
       session_id: sessionId,
       question_id,
       position: index + 1,

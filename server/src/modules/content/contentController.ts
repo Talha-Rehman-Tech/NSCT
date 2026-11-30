@@ -20,6 +20,34 @@ export class ContentController {
       next(err);
     }
   }
+
+  async getQuestions(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const subjectId = (req.query.subject || req.query.subjectId) as string;
+      const difficulty = req.query.difficulty as string;
+      const count = parseInt((req.query.count as string) || "20", 10);
+
+      const questions = await contentService.getQuestions({
+        subjectId,
+        difficulty,
+        count,
+      });
+
+      res.json({ questions, count: questions.length });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async evaluateAnswers(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const submissions = req.body.submissions || [];
+      const evaluation = await contentService.evaluateAnswers(submissions);
+      res.json(evaluation);
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 export const contentController = new ContentController();

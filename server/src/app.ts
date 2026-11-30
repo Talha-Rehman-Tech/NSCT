@@ -80,6 +80,7 @@ export function createApp(): Express {
   // 7. Mount Canonical API v1 Domain Modules
   app.use("/api/v1", profileV1Router);
   app.use("/api/v1", contentV1Router);
+  app.use("/api/v1/content", contentV1Router);
   app.use("/api/v1/sessions", sessionsV1Router);
   app.use("/api/v1/study-plan", studyPlanV1Router);
   app.use("/api/v1/analytics", analyticsV1Router);

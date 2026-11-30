@@ -75,7 +75,7 @@ export class BattleService {
       });
 
       if (!bqErr && Array.isArray(bq) && bq.length > 0) {
-        questionIds = bq.map((q: any) => q.id);
+        questionIds = bq.map((q: any) => q.question_id || q.id).filter(Boolean);
       }
     } catch {}
 

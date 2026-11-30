@@ -43,7 +43,7 @@ interface IncomingInvite {
 
 export default function ArenaPage() {
   const { user } = usePulse();
-  const myStudentCode = user.studentCode || "CUI-2026";
+  const myStudentCode = user?.studentCode || "CUI-2026";
 
   const [roomCode, setRoomCode] = useState("NSCT-409");
   const [friendCodeInput, setFriendCodeInput] = useState("");
@@ -135,8 +135,8 @@ export default function ArenaPage() {
         body: JSON.stringify({
           action: "INVITE_FRIEND",
           senderCode: myStudentCode,
-          senderName: user.name || "Talha Rehman",
-          senderUni: user.university || "COMSATS University",
+          senderName: user?.name || "Candidate",
+          senderUni: user?.university || "COMSATS University",
           receiverCode: friendCodeInput.trim().toUpperCase(),
         }),
       });
@@ -543,7 +543,7 @@ export default function ArenaPage() {
             {/* You Bar */}
             <div className="space-y-1">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-primary">You ({user.name || "Talha Rehman"})</span>
+                <span className="text-primary">You ({user?.name || "Candidate"})</span>
                 <span className="font-mono text-lime font-black">{userScore} pts</span>
               </div>
               <div className="w-full bg-canvas h-2.5 rounded-full overflow-hidden border border-subtle">

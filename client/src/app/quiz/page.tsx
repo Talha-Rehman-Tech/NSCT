@@ -27,15 +27,53 @@ function QuizArenaContent() {
   const difficultyParam = searchParams.get("difficulty") || "Mixed";
   const countParam = parseInt(searchParams.get("count") || "20", 10);
 
-  // Filter or sample questions
-  const [questions] = useState<Question[]>(() => {
-    let pool = SAMPLE_NSCT_QUESTIONS;
-    if (subjectParam !== "all") {
-      const filtered = pool.filter((q) => q.subjectId === subjectParam);
-      if (filtered.length > 0) pool = filtered;
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [isLoadingQuestions, setIsLoadingQuestions] = useState(true);
+
+  // Fetch verified questions from PostgreSQL database
+  useEffect(() => {
+    let isMounted = true;
+    async function loadQuestions() {
+      setIsLoadingQuestions(true);
+      try {
+        const queryParams = new URLSearchParams({
+          subject: subjectParam,
+          difficulty: difficultyParam,
+          count: String(countParam),
+        });
+
+        const res = await fetch(`/api/v1/content/questions?${queryParams.toString()}`);
+        if (res.ok) {
+          const json = await res.json();
+          if (json.questions && json.questions.length > 0) {
+            if (isMounted) {
+              setQuestions(json.questions);
+              setIsLoadingQuestions(false);
+              return;
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("[Quiz] Database question fetch fallback:", err);
+      }
+
+      // Fallback to sample questions if offline
+      if (isMounted) {
+        let pool = SAMPLE_NSCT_QUESTIONS;
+        if (subjectParam !== "all") {
+          const filtered = pool.filter((q) => q.subjectId === subjectParam);
+          if (filtered.length > 0) pool = filtered;
+        }
+        setQuestions(pool.slice(0, Math.min(countParam, pool.length)));
+        setIsLoadingQuestions(false);
+      }
     }
-    return pool.slice(0, Math.min(countParam, pool.length));
-  });
+
+    loadQuestions();
+    return () => {
+      isMounted = false;
+    };
+  }, [subjectParam, difficultyParam, countParam]);
 
   const subjectMeta =
     OFFICIAL_NSCT_SYLLABUS.find((s) => s.id === subjectParam) || {
@@ -147,7 +185,7 @@ function QuizArenaContent() {
       [currentQ.id]: (timeSpentMap[currentQ.id] || 0) + questionElapsedSec,
     };
 
-    const sessionResult = await evaluateTest(
+    let sessionResult = await evaluateTest(
       {
         mode: subjectParam === "all" ? "full_weighted" : "subject_specific",
         subjectId: subjectParam,
@@ -158,6 +196,51 @@ function QuizArenaContent() {
       selectedAnswers,
       finalTimes
     );
+
+    // Verify against PostgreSQL question_answer_keys
+    try {
+      const submissions = questions.map((q) => ({
+        questionId: q.id,
+        selectedOptionIndex: selectedAnswers[q.id] ?? -1,
+      }));
+
+      const res = await fetch("/api/v1/content/questions/evaluate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ submissions }),
+      });
+
+      if (res.ok) {
+        const json = await res.json();
+        const evalMap = json.evaluated || {};
+
+        const updatedResults: Record<string, any> = {};
+        questions.forEach((q) => {
+          const ev = evalMap[q.id];
+          const prev = sessionResult.results[q.id];
+          updatedResults[q.id] = {
+            ...prev,
+            isCorrect: ev ? ev.isCorrect : prev.isCorrect,
+            selectedOptionIndex: prev.selectedOptionIndex,
+          };
+          if (ev?.curatedExplanation) {
+            (q as any).explanation = {
+              whyCorrect: ev.curatedExplanation,
+            };
+          }
+        });
+
+        sessionResult = {
+          ...sessionResult,
+          results: updatedResults,
+          correctCount: json.correctCount ?? sessionResult.correctCount,
+          incorrectCount: (json.totalCount ?? questions.length) - (json.correctCount ?? sessionResult.correctCount),
+          accuracy: json.accuracy ?? sessionResult.accuracy,
+        };
+      }
+    } catch (err) {
+      console.warn("[Quiz] Evaluation API verification fallback:", err);
+    }
 
     saveTestResult(sessionResult);
 
@@ -174,6 +257,18 @@ function QuizArenaContent() {
       router.push("/review");
     }, 500);
   };
+
+  if (isLoadingQuestions) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-28 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-lime/10 border border-lime/30 text-lime flex items-center justify-center mx-auto animate-pulse">
+          <Clock className="w-6 h-6 animate-spin" />
+        </div>
+        <h2 className="text-xl font-bold text-primary">Loading Verified HEC NSCT Questions...</h2>
+        <p className="text-xs text-muted font-mono">Sampling from 3,210 verified questions in PostgreSQL</p>
+      </div>
+    );
+  }
 
   const answeredIndices = questions
     .map((q, idx) => (selectedAnswers[q.id] !== undefined && selectedAnswers[q.id] !== null ? idx : null))

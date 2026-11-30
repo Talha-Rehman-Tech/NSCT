@@ -19,14 +19,20 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // 2. Public route whitelist
+  // 2. Public route whitelist (Practice, Quiz, Review, and Dashboard preview are accessible to candidates)
   const isPublicRoute =
     pathname === "/" ||
     pathname === "/syllabus" ||
+    pathname === "/practice" ||
+    pathname === "/quiz" ||
+    pathname === "/review" ||
+    pathname === "/dashboard" ||
+    pathname.startsWith("/review/") ||
     pathname === "/login" ||
     pathname === "/signup" ||
     pathname === "/auth/callback" ||
-    pathname.startsWith("/api/v1/health");
+    pathname.startsWith("/api/v1/health") ||
+    pathname.startsWith("/api/v1/content");
 
   // 3. Evaluator Demo Bypass via cookie
   const isDemoStudent = request.cookies.get("nsct_demo_mode")?.value === "true";

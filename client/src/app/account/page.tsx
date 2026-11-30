@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -24,13 +24,27 @@ export default function AccountPage() {
   const { user, updateUser, setStudentProfile, logout, loadSampleProgress } = usePulse();
   const [activeTab, setActiveTab] = useState<"profile" | "security">("profile");
 
-  const [name, setName] = useState(user.name);
-  const [email, setEmail] = useState(user.email);
-  const [phoneNumber, setPhoneNumber] = useState(user.phoneNumber || "+92 300 1234567");
-  const [university, setUniversity] = useState(user.university || user.campus || "COMSATS University");
-  const [semester, setSemester] = useState(user.semester || "7th Semester");
+  const [name, setName] = useState(user?.name || "");
+  const [email, setEmail] = useState(user?.email || "");
+  const [phoneNumber, setPhoneNumber] = useState(user?.phoneNumber || "+92 300 1234567");
+  const [university, setUniversity] = useState(user?.university || user?.campus || "COMSATS University");
+  const [semester, setSemester] = useState(user?.semester || "7th Semester");
   const [copiedCode, setCopiedCode] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      router.push("/login?redirect=/account");
+    } else {
+      setName(user.name || "");
+      setEmail(user.email || "");
+      setPhoneNumber(user.phoneNumber || "");
+      setUniversity(user.university || user.campus || "");
+      setSemester(user.semester || "7th Semester");
+    }
+  }, [user, router]);
+
+  if (!user) return null;
 
   const studentCode = user.studentCode || "CUI-2026";
 

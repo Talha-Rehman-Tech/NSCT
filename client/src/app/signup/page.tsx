@@ -24,10 +24,10 @@ export default function SignupPage() {
   const router = useRouter();
   const { loginDemoStudent, setStudentProfile, user } = usePulse();
 
-  const [firstName, setFirstName] = useState("Talha");
-  const [lastName, setLastName] = useState("Rehman");
-  const [email, setEmail] = useState("talharehman2567@gmail.com");
-  const [password, setPassword] = useState("••••••••");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -64,14 +64,16 @@ export default function SignupPage() {
     setIsLoading(true);
     setErrorMessage(null);
 
-    const fullName = `${firstName} ${lastName}`.trim() || "Talha Rehman";
+    const fullName = `${firstName} ${lastName}`.trim() || "Candidate";
 
     if (!isSupabaseConfigured()) {
       // Offline / Demo mode
       setStudentProfile({
-        ...user,
+        id: user?.id || `usr-${Date.now()}`,
+        role: "Student (HEC NSCT Candidate)",
         name: fullName,
         email,
+        studentCode: user?.studentCode || "CUI-2026",
       });
       router.push("/onboarding");
       return;
@@ -93,10 +95,11 @@ export default function SignupPage() {
 
       if (data?.user) {
         setStudentProfile({
-          ...user,
           id: data.user.id,
+          role: "Student (HEC NSCT Candidate)",
           name: fullName,
           email,
+          studentCode: user?.studentCode || "CUI-2026",
         });
       }
 
@@ -105,9 +108,11 @@ export default function SignupPage() {
       console.error("[Signup Error]:", err);
       setErrorMessage(err.message || "Sign-up failed. Continuing to onboarding.");
       setStudentProfile({
-        ...user,
+        id: user?.id || `usr-${Date.now()}`,
+        role: "Student (HEC NSCT Candidate)",
         name: fullName,
         email,
+        studentCode: user?.studentCode || "CUI-2026",
       });
       setTimeout(() => router.push("/onboarding"), 800);
     } finally {

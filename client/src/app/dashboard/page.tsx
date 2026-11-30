@@ -21,6 +21,8 @@ export default function DashboardPage() {
     user,
     subjectAreas,
     testHistory,
+    loginDemoStudent,
+    sampleProgressLoaded,
   } = usePulse();
 
   const [selectedSubjectId, setSelectedSubjectId] = useState("databases");
@@ -28,11 +30,47 @@ export default function DashboardPage() {
   const activeSubject =
     subjectAreas.find((s) => s.id === selectedSubjectId) || subjectAreas[4];
 
-  // Overall calculations
-  const totalSolved = 33 + testHistory.reduce((acc, t) => acc + t.totalQuestions, 0);
-  const weightedAccuracy = 66;
-  const readinessPercentage = 78;
-  const avgPace = 46;
+  // If user is unauthenticated, show clean sign-in / demo activation prompt
+  if (!user) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-6">
+        <div className="w-16 h-16 rounded-3xl bg-lime/10 border border-lime/30 text-lime flex items-center justify-center mx-auto shadow-sm">
+          <Activity className="w-8 h-8" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-3xl sm:text-4xl font-black text-primary">
+            Sign In to Access Your NSCT Telemetry
+          </h1>
+          <p className="text-muted text-sm sm:text-base max-w-lg mx-auto">
+            Track your 60-second item pacing, weighted readiness index, and AI-curated study plan across all 10 HEC NSCT syllabus areas.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <Link
+            href="/login?redirect=/dashboard"
+            className="px-6 py-3 rounded-full bg-elevated !text-[#F7F5EE] font-bold text-sm hover:opacity-90 transition-all shadow-md"
+          >
+            Sign In with Account
+          </Link>
+          <button
+            onClick={loginDemoStudent}
+            className="px-6 py-3 rounded-full bg-lime text-lime-dark font-black text-sm hover:opacity-95 transition-all shadow-lime-glow flex items-center gap-2 cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Try Demo Mode (Instant)</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Live calculations based on student history
+  const totalSolved = testHistory.reduce((acc, t) => acc + t.totalQuestions, 0) + (sampleProgressLoaded ? 33 : 0);
+  const correctSolved = testHistory.reduce((acc, t) => acc + t.correctCount, 0) + (sampleProgressLoaded ? 22 : 0);
+  const totalTime = testHistory.reduce((acc, t) => acc + t.totalTimeSec, 0) + (sampleProgressLoaded ? 1518 : 0);
+  const weightedAccuracy = totalSolved > 0 ? Math.round((correctSolved / totalSolved) * 100) : 0;
+  const readinessPercentage = totalSolved > 0 ? Math.min(100, Math.round(weightedAccuracy * 0.9 + Math.min(totalSolved, 50) * 0.2)) : 0;
+  const avgPace = totalSolved > 0 ? Math.round(totalTime / totalSolved) : 0;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-12">

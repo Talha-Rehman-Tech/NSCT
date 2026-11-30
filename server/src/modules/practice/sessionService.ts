@@ -94,8 +94,8 @@ export class SessionService {
       }
     }
 
-    // Deduplicate question IDs
-    selectedQuestionIds = Array.from(new Set(selectedQuestionIds));
+    // Deduplicate question IDs and ensure valid non-null strings
+    selectedQuestionIds = Array.from(new Set(selectedQuestionIds)).filter(Boolean);
 
     // Fallback if not enough questions in DB
     if (selectedQuestionIds.length === 0) {
@@ -107,7 +107,7 @@ export class SessionService {
           .limit(questionCount);
 
         if (fallbackQuestions && fallbackQuestions.length > 0) {
-          selectedQuestionIds = fallbackQuestions.map((q) => q.id);
+          selectedQuestionIds = fallbackQuestions.map((q) => q.id).filter(Boolean);
         }
       } catch {}
     }
@@ -175,7 +175,7 @@ export class SessionService {
       });
 
       if (!error && Array.isArray(data) && data.length > 0) {
-        return data.map((q: any) => q.id);
+        return data.map((q: any) => q.question_id || q.id).filter(Boolean);
       }
     } catch {}
 

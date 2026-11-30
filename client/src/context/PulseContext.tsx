@@ -14,7 +14,9 @@ interface PulseContextType {
   toggleTheme: () => void;
 
   // Student Auth
-  user: StudentProfile;
+  user: StudentProfile | null;
+  isAuthenticated: boolean;
+  isDemoMode: boolean;
   loginDemoStudent: () => void;
   updateUser: (name: string, email: string) => void;
   setStudentProfile: (profile: StudentProfile) => void;
@@ -70,11 +72,11 @@ export function PulseProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  // 2. User State (Defaults to Evaluator Demo Student)
+  // 2. User State
   const DEFAULT_DEMO_USER: StudentProfile = {
     id: "usr-demo-01",
-    name: "Talha",
-    email: "talharehman2567@gmail.com",
+    name: "Talha (Demo Candidate)",
+    email: "talha.demo@cui.edu.pk",
     role: "Student (HEC NSCT Candidate)",
     campus: "COMSATS University",
     university: "COMSATS University",
@@ -83,7 +85,8 @@ export function PulseProvider({ children }: { children: ReactNode }) {
     studentCode: "CUI-2026",
   };
 
-  const [user, setUser] = useState<StudentProfile>(DEFAULT_DEMO_USER);
+  const [user, setUser] = useState<StudentProfile | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
 
   const syncUserProfile = async () => {
     try {
@@ -95,20 +98,21 @@ export function PulseProvider({ children }: { children: ReactNode }) {
 
       const { data: { user: authUser } } = await supabase.auth.getUser();
       if (authUser) {
+        setIsDemoMode(false);
         const { apiFetch } = await import("@/services/apiClient");
         const res = await apiFetch("/api/v1/me");
         const p = res?.profile;
         if (p) {
           const synced: StudentProfile = {
             id: authUser.id,
-            name: p.displayName || p.display_name || authUser.email?.split("@")[0] || "Student",
+            name: p.displayName || p.display_name || authUser.email?.split("@")[0] || "Candidate",
             email: authUser.email || p.email,
             role: "Student (HEC NSCT Candidate)",
-            campus: p.university || "COMSATS University",
-            university: p.university || "COMSATS University",
+            campus: p.university || "HEC University",
+            university: p.university || "HEC University",
             semester: p.semester || "7th Semester",
             phoneNumber: p.phoneNumber || p.phone_number || "",
-            studentCode: p.roomCode || p.room_code || "CUI-2026",
+            studentCode: p.roomCode || p.room_code || "CUI-4829",
           };
           setUser(synced);
           localStorage.setItem("nsct_user", JSON.stringify(synced));
@@ -117,12 +121,19 @@ export function PulseProvider({ children }: { children: ReactNode }) {
       }
     } catch {}
 
-    const savedUser = localStorage.getItem("nsct_user");
-    if (savedUser) {
-      try {
-        setUser(JSON.parse(savedUser));
-      } catch {}
+    // Check if user was previously in demo mode
+    if (typeof document !== "undefined" && document.cookie.includes("nsct_demo_mode=true")) {
+      setUser(DEFAULT_DEMO_USER);
+      setIsDemoMode(true);
+      return;
     }
+
+    // Otherwise, guest user (unauthenticated)
+    setUser(null);
+    setIsDemoMode(false);
+    try {
+      localStorage.removeItem("nsct_user");
+    } catch {}
   };
 
   useEffect(() => {
@@ -131,6 +142,7 @@ export function PulseProvider({ children }: { children: ReactNode }) {
 
   const loginDemoStudent = () => {
     setUser(DEFAULT_DEMO_USER);
+    setIsDemoMode(true);
     try {
       localStorage.setItem("nsct_user", JSON.stringify(DEFAULT_DEMO_USER));
       if (typeof document !== "undefined") {
@@ -142,6 +154,7 @@ export function PulseProvider({ children }: { children: ReactNode }) {
 
   const updateUser = (name: string, email: string) => {
     setUser((prev) => {
+      if (!prev) return null;
       const updated = { ...prev, name, email };
       try {
         localStorage.setItem("nsct_user", JSON.stringify(updated));
@@ -152,6 +165,7 @@ export function PulseProvider({ children }: { children: ReactNode }) {
 
   const setStudentProfile = (profile: StudentProfile) => {
     setUser(profile);
+    setIsDemoMode(false);
     try {
       localStorage.setItem("nsct_user", JSON.stringify(profile));
     } catch { }
@@ -169,9 +183,11 @@ export function PulseProvider({ children }: { children: ReactNode }) {
     if (typeof document !== "undefined") {
       document.cookie = "nsct_demo_mode=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     }
-    setUser(DEFAULT_DEMO_USER);
+    setUser(null);
+    setIsDemoMode(false);
     try {
       localStorage.removeItem("nsct_user");
+      localStorage.removeItem("nsct_demo_mode");
     } catch { }
   };
 
@@ -298,6 +314,8 @@ export function PulseProvider({ children }: { children: ReactNode }) {
         isDarkMode,
         toggleTheme,
         user,
+        isAuthenticated: !!user,
+        isDemoMode,
         loginDemoStudent,
         updateUser,
         setStudentProfile,

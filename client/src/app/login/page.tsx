@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   Sparkles,
@@ -19,18 +19,21 @@ import {
 import { usePulse } from "@/context/PulseContext";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectUrl = searchParams.get("redirect") || "/dashboard";
+
   const { loginDemoStudent, setStudentProfile, user } = usePulse();
-  const [email, setEmail] = useState("talharehman2567@gmail.com");
-  const [password, setPassword] = useState("••••••••");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleDemoBypass = () => {
     loginDemoStudent();
-    router.push("/dashboard");
+    router.push(redirectUrl);
   };
 
   const handleGoogleLogin = async () => {
@@ -62,7 +65,7 @@ export default function LoginPage() {
 
     if (!isSupabaseConfigured()) {
       loginDemoStudent();
-      router.push("/dashboard");
+      router.push(redirectUrl);
       return;
     }
 
@@ -84,7 +87,7 @@ export default function LoginPage() {
           if (p?.roomCode || p?.room_code) {
             setStudentProfile({
               id: data.user.id,
-              name: p.displayName || p.display_name || user.name,
+              name: p.displayName || p.display_name || user?.name || "Candidate",
               email: p.email || email,
               role: "Student (HEC NSCT Candidate)",
               campus: p.university || "COMSATS University",
@@ -93,7 +96,7 @@ export default function LoginPage() {
               phoneNumber: p.phoneNumber || p.phone_number || "",
               studentCode: p.roomCode || p.room_code,
             });
-            router.push("/dashboard");
+            router.push(redirectUrl);
             return;
           }
         } catch {}
@@ -102,7 +105,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/dashboard");
+      router.push(redirectUrl);
     } catch (err: any) {
       console.error("[Login Error]:", err);
       let msg = err.message || "Sign-in failed. Please verify credentials or use Demo bypass.";
@@ -377,5 +380,13 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center font-mono text-xs">Loading login...</div>}>
+      <LoginContent />
+    </Suspense>
   );
 }
