@@ -157,11 +157,10 @@ export default function AccountPage() {
             <button
               type="button"
               onClick={() => setActiveTab("profile")}
-              className={`w-full text-left px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2.5 transition-all ${
-                activeTab === "profile"
+              className={`w-full text-left px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2.5 transition-all ${activeTab === "profile"
                   ? "bg-elevated !text-[#F7F5EE] shadow-sm font-bold"
                   : "text-muted hover:bg-canvas hover:text-primary"
-              }`}
+                }`}
             >
               <User className="w-4 h-4" />
               <span>Student Profile</span>
@@ -169,11 +168,10 @@ export default function AccountPage() {
             <button
               type="button"
               onClick={() => setActiveTab("security")}
-              className={`w-full text-left px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2.5 transition-all ${
-                activeTab === "security"
+              className={`w-full text-left px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2.5 transition-all ${activeTab === "security"
                   ? "bg-elevated !text-[#F7F5EE] shadow-sm font-bold"
                   : "text-muted hover:bg-canvas hover:text-primary"
-              }`}
+                }`}
             >
               <Shield className="w-4 h-4" />
               <span>Security & Telemetry</span>
