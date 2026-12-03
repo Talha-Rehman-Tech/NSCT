@@ -260,8 +260,16 @@ create table if not exists public.battle_invites (
 
 create index if not exists idx_battle_invites_receiver on public.battle_invites(receiver_code, status);
 
--- Enable Realtime publication for battle_invites
-alter publication supabase_realtime add table public.battle_invites;
+alter table public.battle_invites
+  add column if not exists sender_profile_id uuid references public.profiles(id);
+
+-- Enable Realtime publication for battle_invites (idempotent)
+do $$
+begin
+  alter publication supabase_realtime add table public.battle_invites;
+exception when duplicate_object then
+  null;
+end $$;
 
 -- ============================================================================
 -- 6. AUTOMATIC DATABASE TRIGGERS
@@ -526,35 +534,43 @@ alter table public.battle_answers enable row level security;
 alter table public.battle_invites enable row level security;
 
 -- Profiles: authenticated users can read/insert/update their own profile
+drop policy if exists "Users can view own profile" on public.profiles;
 create policy "Users can view own profile"
   on public.profiles for select
   using (auth.uid() = auth_user_id);
 
+drop policy if exists "Users can insert own profile" on public.profiles;
 create policy "Users can insert own profile"
   on public.profiles for insert
   with check (auth.uid() = auth_user_id);
 
+drop policy if exists "Users can update own profile" on public.profiles;
 create policy "Users can update own profile"
   on public.profiles for update
   using (auth.uid() = auth_user_id);
 
 -- Public content: readable by authenticated & anon users
+drop policy if exists "Public read blueprint_versions" on public.blueprint_versions;
 create policy "Public read blueprint_versions"
   on public.blueprint_versions for select
   using (true);
 
+drop policy if exists "Public read competencies" on public.competencies;
 create policy "Public read competencies"
   on public.competencies for select
   using (true);
 
+drop policy if exists "Public read topics" on public.topics;
 create policy "Public read topics"
   on public.topics for select
   using (true);
 
+drop policy if exists "Public read published questions" on public.questions;
 create policy "Public read published questions"
   on public.questions for select
   using (status = 'published');
 
+drop policy if exists "Public read question_options" on public.question_options;
 create policy "Public read question_options"
   on public.question_options for select
   using (true);
@@ -563,23 +579,28 @@ create policy "Public read question_options"
 -- Only service_role can read or write question_answer_keys.
 
 -- Student Question History: students can view their own ledger
+drop policy if exists "Users can view own question history" on public.student_question_history;
 create policy "Users can view own question history"
   on public.student_question_history for select
   using (student_id in (select id from public.profiles where auth_user_id = auth.uid()));
 
 -- Test Sessions & Attempts: students own their sessions and attempts
+drop policy if exists "Users can view own test sessions" on public.test_sessions;
 create policy "Users can view own test sessions"
   on public.test_sessions for select
   using (student_id in (select id from public.profiles where auth_user_id = auth.uid()));
 
+drop policy if exists "Users can insert own test sessions" on public.test_sessions;
 create policy "Users can insert own test sessions"
   on public.test_sessions for insert
   with check (student_id in (select id from public.profiles where auth_user_id = auth.uid()));
 
+drop policy if exists "Users can update own test sessions" on public.test_sessions;
 create policy "Users can update own test sessions"
   on public.test_sessions for update
   using (student_id in (select id from public.profiles where auth_user_id = auth.uid()));
 
+drop policy if exists "Users can view own session questions" on public.session_questions;
 create policy "Users can view own session questions"
   on public.session_questions for select
   using (session_id in (
@@ -588,19 +609,23 @@ create policy "Users can view own session questions"
     )
   ));
 
+drop policy if exists "Users can view own attempts" on public.attempts;
 create policy "Users can view own attempts"
   on public.attempts for select
   using (student_id in (select id from public.profiles where auth_user_id = auth.uid()));
 
+drop policy if exists "Users can insert own attempts" on public.attempts;
 create policy "Users can insert own attempts"
   on public.attempts for insert
   with check (student_id in (select id from public.profiles where auth_user_id = auth.uid()));
 
 -- Study plans
+drop policy if exists "Users can view own study plans" on public.study_plans;
 create policy "Users can view own study plans"
   on public.study_plans for select
   using (student_id in (select id from public.profiles where auth_user_id = auth.uid()));
 
+drop policy if exists "Users can view own study plan items" on public.study_plan_items;
 create policy "Users can view own study plan items"
   on public.study_plan_items for select
   using (plan_id in (
@@ -610,26 +635,32 @@ create policy "Users can view own study plan items"
   ));
 
 -- Battles & Invites
+drop policy if exists "Users can view battles they participate in" on public.battles;
 create policy "Users can view battles they participate in"
   on public.battles for select
   using (true);
 
+drop policy if exists "Users can view battle participants" on public.battle_participants;
 create policy "Users can view battle participants"
   on public.battle_participants for select
   using (true);
 
+drop policy if exists "Users can view battle questions" on public.battle_questions;
 create policy "Users can view battle questions"
   on public.battle_questions for select
   using (true);
 
+drop policy if exists "Users can view battle invites" on public.battle_invites;
 create policy "Users can view battle invites"
   on public.battle_invites for select
   using (true);
 
+drop policy if exists "Users can insert battle invites" on public.battle_invites;
 create policy "Users can insert battle invites"
   on public.battle_invites for insert
   with check (true);
 
+drop policy if exists "Users can update battle invites" on public.battle_invites;
 create policy "Users can update battle invites"
   on public.battle_invites for update
   using (true);

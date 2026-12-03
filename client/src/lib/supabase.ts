@@ -29,10 +29,27 @@ export const supabase =
         },
       });
 
-// Server-side / Admin instance for API routes
-export const supabaseAdmin = createClient(internalSupabaseUrl, supabaseServiceKey, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
+// Server-side / Admin instance for API routes (lazy Proxy so Next.js build never fails if env vars load at runtime)
+let _lazyAdmin: ReturnType<typeof createClient> | null = null;
+export const supabaseAdmin = new Proxy({} as ReturnType<typeof createClient>, {
+  get(_target, prop) {
+    if (!_lazyAdmin) {
+      const url =
+        typeof window === "undefined"
+          ? process.env.SUPABASE_INTERNAL_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321"
+          : process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321";
+      const key =
+        process.env.SUPABASE_SERVICE_ROLE_KEY ||
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+        "placeholder-anon-key";
+      _lazyAdmin = createClient(url, key, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      });
+    }
+    const value = (_lazyAdmin as any)[prop];
+    return typeof value === "function" ? value.bind(_lazyAdmin) : value;
   },
 });

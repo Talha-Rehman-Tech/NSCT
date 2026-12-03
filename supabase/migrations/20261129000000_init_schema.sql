@@ -73,6 +73,17 @@ create policy "Allow all operations on battle_rooms" on public.battle_rooms for 
 drop policy if exists "Allow all operations on battle_invites" on public.battle_invites;
 create policy "Allow all operations on battle_invites" on public.battle_invites for all using (true) with check (true);
 
--- Enable Realtime
-alter publication supabase_realtime add table public.battle_invites;
-alter publication supabase_realtime add table public.battle_rooms;
+-- Enable Realtime (idempotent)
+do $$
+begin
+  alter publication supabase_realtime add table public.battle_invites;
+exception when duplicate_object then
+  null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.battle_rooms;
+exception when duplicate_object then
+  null;
+end $$;
