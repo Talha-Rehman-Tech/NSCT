@@ -1,13 +1,14 @@
 {
   "name": "nsct-pulse-server",
   "version": "1.0.0",
+  "type": "module",
   "description": "Express.js Backend for NSCT Pulse",
-  "main": "dist/server.js",
+  "main": "dist/src/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "test": "tsx --test src/tests/system.test.ts",
-    "start": "node dist/server.js",
+    "start": "node dist/src/server.js",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

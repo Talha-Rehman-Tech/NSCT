@@ -95,7 +95,7 @@ export function Hero() {
 
               <div className="hero-metric">
                 <div className="text-3xl sm:text-4xl font-black text-primary font-mono tracking-tight">
-                  1,000
+                  3,200+
                 </div>
                 <div className="text-xs text-muted font-medium mt-0.5">
                   explained MCQs

@@ -17,7 +17,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { usePulse } from "@/context/PulseContext";
-import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
+import { OFFICIAL_NSCT_SYLLABUS, TOTAL_OFFICIAL_QUESTIONS } from "@/data/nsctSyllabus";
 
 export default function DashboardPage() {
   const {
@@ -97,7 +97,7 @@ export default function DashboardPage() {
       correct += 4;
     }
 
-    const totalQuestions = sub.totalCount || 100;
+    const totalQuestions = sub.totalCount || 300;
     const acc = answered > 0 ? Math.round((correct / answered * 10) * 10) / 10 : 0;
     const completedPct = Math.min(100, Math.round((answered / totalQuestions) * 100));
 
@@ -267,7 +267,7 @@ export default function DashboardPage() {
             Questions Solved
           </div>
           <div className="text-3xl font-extrabold font-mono text-primary mt-1">{totalSolved}</div>
-          <div className="text-xs text-muted mt-1">Out of 3,210 database MCQs</div>
+          <div className="text-xs text-muted mt-1">Out of {TOTAL_OFFICIAL_QUESTIONS.toLocaleString()} database MCQs</div>
         </div>
 
         <div className="bg-surface rounded-2xl p-6 border border-subtle shadow-editorial hover:border-lime/40 transition-colors">

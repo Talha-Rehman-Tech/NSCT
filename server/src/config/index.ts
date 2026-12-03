@@ -19,28 +19,35 @@ export interface AppConfig {
   rateLimitMaxRequests: number;
 }
 
+const stripTrailingSlashes = (raw: string): string => raw.trim().replace(/\/+$/, "");
+
+const normalizeSupabaseUrl = (raw?: string): string => {
+  const cleaned = stripTrailingSlashes(raw || "http://localhost:54321");
+  return cleaned.replace(/\/rest\/v1$/i, "");
+};
+
 const parseList = (raw?: string, fallback: string[] = []): string[] => {
   if (!raw) return fallback;
   return raw
     .split(",")
-    .map((u) => u.trim())
+    .map((u) => stripTrailingSlashes(u))
     .filter(Boolean);
 };
 
 export const config: AppConfig = {
   port: parseInt(process.env.PORT || "5000", 10),
   nodeEnv: process.env.NODE_ENV || "development",
-  supabaseUrl: process.env.SUPABASE_URL || "http://localhost:54321",
+  supabaseUrl: normalizeSupabaseUrl(process.env.SUPABASE_URL),
   supabaseAnonKey: process.env.SUPABASE_ANON_KEY || "",
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || "",
-  frontendUrl: process.env.FRONTEND_URL || "http://localhost:3000",
+  frontendUrl: stripTrailingSlashes(process.env.FRONTEND_URL || "http://localhost:3000"),
   clientUrls: parseList(
-    [process.env.FRONTEND_URL || "http://localhost:3000", process.env.CLIENT_URL]
+    [stripTrailingSlashes(process.env.FRONTEND_URL || "http://localhost:3000"), process.env.CLIENT_URL]
       .filter(Boolean)
       .join(","),
     ["http://localhost:3000", "http://localhost:8080", "http://127.0.0.1:3000"]
   ),
-  redirectUrl: process.env.REDIRECT_URL || "http://localhost:5000/auth/callback",
+  redirectUrl: stripTrailingSlashes(process.env.REDIRECT_URL || "http://localhost:5000/auth/callback"),
   adminEmails: parseList(process.env.ADMIN_EMAILS).map((e) => e.toLowerCase()),
   adminPasskey: process.env.ADMIN_PASSKEY || "",
   adminTokenSecret:

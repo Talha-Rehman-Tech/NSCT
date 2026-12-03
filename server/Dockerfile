@@ -6,6 +6,7 @@ COPY package*.json tsconfig.json ./
 RUN npm ci
 
 COPY src ./src
+COPY api ./api
 RUN npm run build
 
 # Production runtime stage
@@ -23,4 +24,4 @@ COPY --from=builder /app/dist ./dist
 
 EXPOSE 5000
 
-CMD ["node", "dist/server.js"]
+CMD ["node", "dist/src/server.js"]

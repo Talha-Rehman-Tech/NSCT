@@ -29,7 +29,7 @@ export const OFFICIAL_NSCT_SYLLABUS: SubjectArea[] = [
     ],
     accuracy: 0,
     completedCount: 0,
-    totalCount: 100,
+    totalCount: 300,
     averagePaceSec: 0,
   },
   {
@@ -57,7 +57,7 @@ export const OFFICIAL_NSCT_SYLLABUS: SubjectArea[] = [
     ],
     accuracy: 0,
     completedCount: 0,
-    totalCount: 100,
+    totalCount: 325,
     averagePaceSec: 0,
   },
   {
@@ -84,7 +84,7 @@ export const OFFICIAL_NSCT_SYLLABUS: SubjectArea[] = [
     ],
     accuracy: 0,
     completedCount: 0,
-    totalCount: 100,
+    totalCount: 146,
     averagePaceSec: 0,
   },
   {
@@ -111,7 +111,7 @@ export const OFFICIAL_NSCT_SYLLABUS: SubjectArea[] = [
     ],
     accuracy: 0,
     completedCount: 0,
-    totalCount: 100,
+    totalCount: 307,
     averagePaceSec: 0,
   },
   {
@@ -135,7 +135,7 @@ export const OFFICIAL_NSCT_SYLLABUS: SubjectArea[] = [
     ],
     accuracy: 0,
     completedCount: 0,
-    totalCount: 50,
+    totalCount: 302,
     averagePaceSec: 0,
   },
   {
@@ -163,7 +163,7 @@ export const OFFICIAL_NSCT_SYLLABUS: SubjectArea[] = [
     ],
     accuracy: 0,
     completedCount: 0,
-    totalCount: 100,
+    totalCount: 300,
     averagePaceSec: 0,
   },
   {
@@ -192,7 +192,7 @@ export const OFFICIAL_NSCT_SYLLABUS: SubjectArea[] = [
     ],
     accuracy: 0,
     completedCount: 0,
-    totalCount: 100,
+    totalCount: 304,
     averagePaceSec: 0,
   },
   {
@@ -221,7 +221,7 @@ export const OFFICIAL_NSCT_SYLLABUS: SubjectArea[] = [
     ],
     accuracy: 0,
     completedCount: 0,
-    totalCount: 100,
+    totalCount: 306,
     averagePaceSec: 0,
   },
   {
@@ -244,7 +244,7 @@ export const OFFICIAL_NSCT_SYLLABUS: SubjectArea[] = [
     ],
     accuracy: 0,
     completedCount: 0,
-    totalCount: 50,
+    totalCount: 317,
     averagePaceSec: 0,
   },
   {
@@ -277,7 +277,7 @@ export const OFFICIAL_NSCT_SYLLABUS: SubjectArea[] = [
     ],
     accuracy: 0,
     completedCount: 0,
-    totalCount: 150,
+    totalCount: 607,
     averagePaceSec: 0,
   },
 ];
@@ -285,3 +285,4 @@ export const OFFICIAL_NSCT_SYLLABUS: SubjectArea[] = [
 export const TOTAL_OFFICIAL_COMPETENCIES = 10;
 export const TOTAL_OFFICIAL_WEIGHTAGE = 100;
 export const TOTAL_OFFICIAL_TOPICS = OFFICIAL_NSCT_SYLLABUS.reduce((acc, s) => acc + s.subTopics.length, 0);
+export const TOTAL_OFFICIAL_QUESTIONS = OFFICIAL_NSCT_SYLLABUS.reduce((acc, s) => acc + (s.totalCount || 0), 0);

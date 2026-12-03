@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Check, Sliders, ArrowRight, LogIn, Sparkles } from "lucide-react";
-import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
+import { OFFICIAL_NSCT_SYLLABUS, TOTAL_OFFICIAL_QUESTIONS } from "@/data/nsctSyllabus";
 import { PracticeDifficulty } from "@/types/nsct";
 import { usePulse } from "@/context/PulseContext";
 
@@ -41,7 +41,7 @@ export default function PracticeBuilderPage() {
     return sum;
   }, 0);
 
-  const availableQuestions = isAllSubjects ? 3210 : 300;
+  const availableQuestions = isAllSubjects ? TOTAL_OFFICIAL_QUESTIONS : (currentSubjectObj?.totalCount || 300);
   const completedPct = availableQuestions > 0 ? Math.min(100, Math.round((totalCompletedQuestions / availableQuestions) * 100)) : 0;
 
   return (

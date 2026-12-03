@@ -29,8 +29,6 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [step, setStep] = useState<"form" | "otp">("form");
-  const [otpCode, setOtpCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -61,27 +59,6 @@ export default function SignupPage() {
 
     const fullName = `${firstName} ${lastName}`.trim() || "Candidate";
 
-    // 2. Pre-check email uniqueness
-    try {
-      const checkRes = await fetch(`/api/v1/auth/check-email?email=${encodeURIComponent(cleanEmail)}`);
-      if (checkRes.ok) {
-        const checkJson = await checkRes.json();
-        const checkData = checkJson.data || checkJson;
-        if (checkData.valid === false) {
-          setErrorMessage(checkData.message || "Please enter a valid email address.");
-          setIsLoading(false);
-          return;
-        }
-        if (checkData.isUnique === false) {
-          setErrorMessage(checkData.message || "An account with this email is already registered. Please Sign In.");
-          setIsLoading(false);
-          return;
-        }
-      }
-    } catch (checkErr) {
-      // Continue to Supabase signup if check endpoint is offline
-    }
-
     if (!isSupabaseConfigured()) {
       // Offline / Demo mode
       setStudentProfile({
@@ -96,37 +73,56 @@ export default function SignupPage() {
     }
 
     try {
-      // 3. Supabase handles user authentication with SSR cookie persistence
-      const { data, error } = await supabase.auth.signUp({
-        email: cleanEmail,
-        password,
-        options: {
-          data: {
-            full_name: fullName,
-          },
-        },
+      // 2. Direct auto-confirmed registration via Next.js server route (no Email OTP required)
+      const signupRes = await fetch("/api/v1/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail, password, fullName }),
       });
 
-      if (error) throw error;
+      const signupJson = await signupRes.json().catch(() => ({}));
 
-      if (data?.user) {
+      if (!signupRes.ok) {
+        // Fallback to standard client signUp only if service role route is unavailable (503)
+        if (signupRes.status === 503) {
+          const { data: fallbackData, error: fallbackErr } = await supabase.auth.signUp({
+            email: cleanEmail,
+            password,
+            options: { data: { full_name: fullName } },
+          });
+          if (fallbackErr) throw fallbackErr;
+          if (fallbackData?.user) {
+            setStudentProfile({
+              id: fallbackData.user.id,
+              role: "Student (HEC NSCT Candidate)",
+              name: fullName,
+              email: cleanEmail,
+              studentCode: user?.studentCode || "CUI-2026",
+            });
+          }
+          router.push("/onboarding");
+          return;
+        }
+        const errMsg = signupJson?.error?.message || signupJson?.error || "Sign-up failed. Please verify your details.";
+        throw new Error(errMsg);
+      }
+
+      // 3. Immediately sign in to establish Supabase SSR cookies & session
+      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+      if (signInError) throw signInError;
+
+      const signedInUser = signInData?.user || signupJson?.user || signupJson?.data?.user;
+      if (signedInUser) {
         setStudentProfile({
-          id: data.user.id,
+          id: signedInUser.id,
           role: "Student (HEC NSCT Candidate)",
           name: fullName,
           email: cleanEmail,
           studentCode: user?.studentCode || "CUI-2026",
         });
-
-        // If user session is established immediately (e.g. auto-confirm enabled)
-        if (data.session) {
-          router.push("/onboarding");
-          return;
-        } else {
-          // If confirmation / OTP email was dispatched
-          setStep("otp");
-          return;
-        }
       }
 
       router.push("/onboarding");
@@ -137,45 +133,6 @@ export default function SignupPage() {
         msg = "An account with this email is already registered. Please Sign In.";
       }
       setErrorMessage(msg);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setErrorMessage(null);
-
-    if (!otpCode.trim()) {
-      setErrorMessage("Please enter the verification code.");
-      setIsLoading(false);
-      return;
-    }
-
-    try {
-      if (isSupabaseConfigured()) {
-        const { data, error } = await supabase.auth.verifyOtp({
-          email: email.trim(),
-          token: otpCode.trim(),
-          type: "signup",
-        });
-
-        if (error) {
-          // Try email type
-          const { error: err2 } = await supabase.auth.verifyOtp({
-            email: email.trim(),
-            token: otpCode.trim(),
-            type: "email",
-          });
-          if (err2) throw error;
-        }
-      }
-
-      router.push("/onboarding");
-    } catch (err: any) {
-      console.error("[OTP Verify Error]:", err);
-      setErrorMessage(err.message || "Invalid or expired verification code.");
     } finally {
       setIsLoading(false);
     }
@@ -334,69 +291,8 @@ export default function SignupPage() {
             </div>
           )}
 
-          {/* Form Area */}
-          {step === "otp" ? (
-            <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <div className="p-4 rounded-2xl bg-canvas border border-subtle space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono uppercase text-lime font-bold">Email Verification</span>
-                  {typeof window !== "undefined" &&
-                    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") && (
-                      <a
-                        href="http://localhost:54324"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[11px] font-mono text-lime hover:underline font-bold"
-                      >
-                        Open Local Mailbox (Port 54324) ↗
-                      </a>
-                    )}
-                </div>
-                <p className="text-xs text-muted">
-                  We sent a confirmation email &amp; verification code to <span className="font-bold text-primary">{email}</span>. Click the link in your email or enter the 6-digit OTP code below:
-                </p>
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-primary">6-Digit Verification OTP</label>
-                <input
-                  type="text"
-                  required
-                  maxLength={6}
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
-                  placeholder="123456"
-                  className="w-full text-center tracking-widest font-mono text-lg py-3 rounded-2xl bg-canvas border border-subtle text-primary focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full py-3.5 rounded-2xl bg-lime text-lime-dark font-black text-xs sm:text-sm hover:opacity-95 transition-all shadow-lime-glow flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                <span>{isLoading ? "Verifying..." : "Verify & Continue to Setup →"}</span>
-              </button>
-
-              <div className="flex items-center justify-between pt-1">
-                <button
-                  type="button"
-                  onClick={() => setStep("form")}
-                  className="text-xs text-muted hover:text-primary transition-colors underline"
-                >
-                  ← Back to Edit Details
-                </button>
-                <button
-                  type="button"
-                  onClick={() => router.push("/onboarding")}
-                  className="text-xs text-muted hover:text-primary transition-colors underline"
-                >
-                  Continue to Setup →
-                </button>
-              </div>
-            </form>
-          ) : (
-            <form onSubmit={handleSignup} className="space-y-3.5">
+          {/* Simple Direct Registration Form (No Email OTP Required) */}
+          <form onSubmit={handleSignup} className="space-y-3.5">
               {/* Name Grid */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
@@ -493,7 +389,6 @@ export default function SignupPage() {
                 <ArrowRight className="w-4 h-4 text-[#C6F432]" />
               </button>
             </form>
-          )}
 
           {/* Bottom Security Footer */}
           <div className="text-center text-[11px] text-muted pt-3 border-t border-subtle flex items-center justify-center gap-2">

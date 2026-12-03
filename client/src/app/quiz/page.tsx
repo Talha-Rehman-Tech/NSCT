@@ -18,6 +18,7 @@ import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
 import { Question } from "@/types/nsct";
 import { evaluateTest } from "@/services/nsctApi";
 import { usePulse } from "@/context/PulseContext";
+import { apiFetch } from "@/services/apiClient";
 
 function QuizArenaContent() {
   const router = useRouter();
@@ -47,15 +48,12 @@ function QuizArenaContent() {
           queryParams.append("userId", user.id);
         }
 
-        const res = await fetch(`/api/v1/content/questions?${queryParams.toString()}`);
-        if (res.ok) {
-          const json = await res.json();
-          if (json.questions && json.questions.length > 0) {
-            if (isMounted) {
-              setQuestions(json.questions);
-              setIsLoadingQuestions(false);
-              return;
-            }
+        const json = await apiFetch(`/api/v1/content/questions?${queryParams.toString()}`);
+        if (json?.questions && json.questions.length > 0) {
+          if (isMounted) {
+            setQuestions(json.questions);
+            setIsLoadingQuestions(false);
+            return;
           }
         }
       } catch (err) {
@@ -228,14 +226,12 @@ function QuizArenaContent() {
         selectedOptionIndex: selectedAnswers[q.id] ?? -1,
       }));
 
-      const res = await fetch("/api/v1/content/questions/evaluate", {
+      const json = await apiFetch("/api/v1/content/questions/evaluate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ submissions }),
       });
 
-      if (res.ok) {
-        const json = await res.json();
+      if (json) {
         const evalMap = json.evaluated || {};
 
         const updatedResults: Record<string, any> = {};
@@ -303,7 +299,7 @@ function QuizArenaContent() {
           <Clock className="w-6 h-6 animate-spin" />
         </div>
         <h2 className="text-xl font-bold text-primary">Loading Verified HEC NSCT Questions...</h2>
-        <p className="text-xs text-muted font-mono">Sampling from 3,210 verified questions in PostgreSQL</p>
+        <p className="text-xs text-muted font-mono">Sampling from 3,214 verified questions in PostgreSQL</p>
       </div>
     );
   }

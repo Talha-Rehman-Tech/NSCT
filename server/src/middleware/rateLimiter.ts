@@ -13,21 +13,15 @@ export function rateLimiter(options?: { windowMs?: number; max?: number; prefix?
   const prefix = options?.prefix || "global";
   const hits = new Map<string, RateRecord>();
 
-  // Cleanup stale records periodically without holding event loop open
-  const timer = setInterval(() => {
-    const now = Date.now();
-    for (const [key, record] of hits.entries()) {
-      if (now > record.resetTime) {
-        hits.delete(key);
-      }
-    }
-  }, 60000);
-  timer.unref();
-
   return (req: Request, res: Response, next: NextFunction): void => {
     const ip = req.ip || req.socket.remoteAddress || "127.0.0.1";
     const key = `${prefix}:${ip}`;
     const now = Date.now();
+    if (hits.size > 1000) {
+      for (const [k, rec] of hits.entries()) {
+        if (now > rec.resetTime) hits.delete(k);
+      }
+    }
     const record = hits.get(key);
 
     if (!record || now > record.resetTime) {
