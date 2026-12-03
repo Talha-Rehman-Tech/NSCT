@@ -23,7 +23,11 @@ const stripTrailingSlashes = (raw: string): string => raw.trim().replace(/\/+$/,
 
 const normalizeSupabaseUrl = (raw?: string): string => {
   const cleaned = stripTrailingSlashes(raw || "http://localhost:54321");
-  return cleaned.replace(/\/rest\/v1$/i, "");
+  try {
+    return new URL(cleaned).origin;
+  } catch {
+    return cleaned.replace(/\/(rest|auth)\/v1$/i, "");
+  }
 };
 
 const parseList = (raw?: string, fallback: string[] = []): string[] => {

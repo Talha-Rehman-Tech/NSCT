@@ -1,10 +1,11 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { normalizeSupabaseUrl } from "@/lib/supabase/url";
 
 export function createClient() {
   const cookieStore = cookies();
-  const publicUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321";
-  const supabaseUrl = process.env.SUPABASE_INTERNAL_URL || publicUrl;
+  const publicUrl = normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const supabaseUrl = normalizeSupabaseUrl(process.env.SUPABASE_INTERNAL_URL || publicUrl);
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key";
 
   const cookieName = process.env.SUPABASE_INTERNAL_URL

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { normalizeSupabaseUrl } from "@/lib/supabase/url";
 
 function applySecurityHeaders(res: NextResponse): NextResponse {
   res.headers.set("X-Content-Type-Options", "nosniff");
@@ -49,8 +50,8 @@ export async function middleware(request: NextRequest) {
   // 3. Evaluator Demo Bypass via cookie
   const isDemoStudent = request.cookies.get("nsct_demo_mode")?.value === "true";
 
-  const publicUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321";
-  const supabaseUrl = process.env.SUPABASE_INTERNAL_URL || publicUrl;
+  const publicUrl = normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const supabaseUrl = normalizeSupabaseUrl(process.env.SUPABASE_INTERNAL_URL || publicUrl);
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key";
   const cookieName = process.env.SUPABASE_INTERNAL_URL
     ? `sb-${new URL(publicUrl).hostname.split(".")[0]}-auth-token`

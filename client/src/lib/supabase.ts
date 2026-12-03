@@ -1,10 +1,11 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { normalizeSupabaseUrl } from "@/lib/supabase/url";
 
-const publicSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321";
+const publicSupabaseUrl = normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
 const internalSupabaseUrl =
   typeof window === "undefined"
-    ? process.env.SUPABASE_INTERNAL_URL || publicSupabaseUrl
+    ? normalizeSupabaseUrl(process.env.SUPABASE_INTERNAL_URL || publicSupabaseUrl)
     : publicSupabaseUrl;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key";
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || supabaseAnonKey;
@@ -36,8 +37,8 @@ export const supabaseAdmin: SupabaseClient<any> = new Proxy({} as SupabaseClient
     if (!_lazyAdmin) {
       const url =
         typeof window === "undefined"
-          ? process.env.SUPABASE_INTERNAL_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321"
-          : process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321";
+          ? normalizeSupabaseUrl(process.env.SUPABASE_INTERNAL_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)
+          : normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
       const key =
         process.env.SUPABASE_SERVICE_ROLE_KEY ||
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||

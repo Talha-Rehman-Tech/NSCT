@@ -3,6 +3,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 import { getProfileByAuthId } from "@/server/identity/profileService";
+import { normalizeSupabaseUrl } from "@/lib/supabase/url";
 
 export const DEMO_STUDENT_PROFILE = {
   id: "00000000-0000-0000-0000-000000000001",
@@ -26,7 +27,9 @@ export async function getVerifiedAuthUser(req?: NextRequest) {
     const token = authHeader.substring(7).trim();
     if (token) {
       try {
-        const supabaseUrl = process.env.SUPABASE_INTERNAL_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321";
+        const supabaseUrl = normalizeSupabaseUrl(
+          process.env.SUPABASE_INTERNAL_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+        );
         const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key";
         const client = createSupabaseClient(supabaseUrl, supabaseAnonKey, {
           auth: { persistSession: false, autoRefreshToken: false },

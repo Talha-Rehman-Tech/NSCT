@@ -4,6 +4,7 @@ import { apiSuccess, apiError } from "@/server/common/response";
 import { getVerifiedAuthUser, isDemoRequest } from "@/server/common/authHelper";
 import { createOrUpdateProfile, deleteStudentAccount } from "@/server/identity/profileService";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { normalizeSupabaseUrl } from "@/lib/supabase/url";
 
 export const dynamic = "force-dynamic";
 
@@ -151,7 +152,9 @@ export async function DELETE(req: NextRequest) {
     }
 
     // Re-authenticate password via Supabase Auth to verify ownership
-    const supabaseUrl = process.env.SUPABASE_INTERNAL_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321";
+    const supabaseUrl = normalizeSupabaseUrl(
+      process.env.SUPABASE_INTERNAL_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+    );
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
     const verifyClient = createSupabaseClient(supabaseUrl, supabaseAnonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
