@@ -123,51 +123,60 @@ export default function OnboardingPage() {
 
     let currentUserId = user?.id || "usr-demo-01";
     try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+
       if (isSupabaseConfigured()) {
-        const { data } = await supabase.auth.getUser();
-        if (data?.user?.id) {
-          currentUserId = data.user.id;
+        const [{ data: userData }, { data: sessionData }] = await Promise.all([
+          supabase.auth.getUser(),
+          supabase.auth.getSession(),
+        ]);
+        if (userData?.user?.id) {
+          currentUserId = userData.user.id;
+        }
+        if (sessionData?.session?.access_token) {
+          headers["Authorization"] = `Bearer ${sessionData.session.access_token}`;
         }
       }
+
+      const payloadBody = JSON.stringify({
+        userId: currentUserId,
+        fullName: fullName.trim(),
+        email: cleanEmail,
+        phoneNumber: phoneNumber.trim(),
+        university: selectedUni.name,
+        semester: selectedSemester,
+        uniPrefix: selectedUni.prefix,
+      });
 
       // Save profile and generate permanent Room Code via canonical modular API
       let res = await fetch("/api/v1/profile", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: currentUserId,
-          fullName: fullName.trim(),
-          email: cleanEmail,
-          phoneNumber: phoneNumber.trim(),
-          university: selectedUni.name,
-          semester: selectedSemester,
-          uniPrefix: selectedUni.prefix,
-        }),
+        headers,
+        body: payloadBody,
       });
 
       if (!res.ok) {
         // Fallback check
         res = await fetch("/api/profile", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            userId: currentUserId,
-            fullName: fullName.trim(),
-            email: cleanEmail,
-            phoneNumber: phoneNumber.trim(),
-            university: selectedUni.name,
-            semester: selectedSemester,
-            uniPrefix: selectedUni.prefix,
-          }),
+          headers,
+          body: payloadBody,
         });
       }
 
-      const json = await res.json();
-      if (!res.ok && !json.data && !json.profile) {
-        throw new Error(json.error || json.message || "Failed to create student profile.");
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg =
+          json?.error?.message ||
+          (typeof json?.error === "string" ? json.error : "") ||
+          json?.message ||
+          "Failed to create student profile.";
+        throw new Error(msg);
       }
 
-      const p = json.data || json.profile;
+      const p = json?.data || json?.profile || json;
       const updatedProfile = {
         id: currentUserId,
         name: p?.display_name || p?.full_name || fullName.trim(),
@@ -181,10 +190,11 @@ export default function OnboardingPage() {
       };
 
       setStudentProfile(updatedProfile);
-      router.push("/dashboard");
+      router.refresh();
+      window.location.assign("/dashboard");
     } catch (err: any) {
       console.error("[Onboarding Error]:", err);
-      setErrorMsg(err.message || "Failed to generate room code and save profile. Please verify your details.");
+      setErrorMsg(err?.message || "Failed to generate room code and save profile. Please verify your details.");
     } finally {
       setIsSubmitting(false);
     }
@@ -204,7 +214,7 @@ export default function OnboardingPage() {
       <div className="w-full max-w-2xl bg-surface/90 backdrop-blur-xl rounded-[32px] border border-subtle shadow-2xl overflow-hidden relative z-10 transition-all">
         
         {/* Top Header Card (#0B0D0A) */}
-        <div className="bg-[#0B0D0A] !text-[#F7F5EE] p-8 sm:p-10 border-b border-white/10 relative overflow-hidden">
+        <div className="bg-[#0B0D0A] !text-[#F7F5EE] p-6 sm:p-10 border-b border-white/10 relative overflow-hidden">
           <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-[#C6F432]/15 rounded-full blur-3xl pointer-events-none" />
 
           <div className="space-y-3 relative z-10">
@@ -226,7 +236,7 @@ export default function OnboardingPage() {
         </div>
 
         {/* Form Body */}
-        <div className="p-8 sm:p-10 space-y-6">
+        <div className="p-6 sm:p-10 space-y-6">
           {errorMsg && (
             <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-xs text-red-600 dark:text-red-400 font-medium">
               {errorMsg}
@@ -343,7 +353,7 @@ export default function OnboardingPage() {
             </div>
 
             {/* Code Generation Live Preview Card */}
-            <div className="p-4 rounded-2xl bg-canvas border border-subtle flex items-center justify-between">
+            <div className="p-4 rounded-2xl bg-canvas border border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
                 <span className="text-[10px] font-mono text-muted uppercase tracking-wider block">
                   Generated Student Room Code
@@ -352,7 +362,7 @@ export default function OnboardingPage() {
                   {selectedUni.name}
                 </span>
               </div>
-              <div className="px-4 py-2 rounded-xl bg-elevated !text-[#C6F432] font-mono font-black text-sm tracking-widest shadow-sm flex items-center gap-2 border border-white/10">
+              <div className="px-4 py-2 rounded-xl bg-elevated !text-[#C6F432] font-mono font-black text-sm tracking-widest shadow-sm flex items-center justify-center sm:justify-start gap-2 border border-white/10 shrink-0">
                 <Hash className="w-4 h-4 text-[#C6F432]" />
                 <span>{selectedUni.prefix}-XXXX</span>
               </div>

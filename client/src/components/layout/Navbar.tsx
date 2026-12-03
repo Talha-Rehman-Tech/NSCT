@@ -78,7 +78,7 @@ export function Navbar() {
 
   return (
     <header
-      className={`sticky top-4 z-40 mx-[26px] mt-4 border border-subtle bg-canvas/90 shadow-editorial backdrop-blur-md transition-all duration-300 sm:mx-[34px] lg:mx-[42px] ${
+      className={`sticky top-4 z-40 mx-3 mt-4 border border-subtle bg-canvas/90 shadow-editorial backdrop-blur-md transition-all duration-300 sm:mx-6 lg:mx-10 ${
         mobileMenuOpen ? "rounded-3xl xl:rounded-full" : "rounded-full"
       }`}
     >
@@ -327,14 +327,38 @@ export function Navbar() {
             </Link>
           ))}
           <div className="pt-2 border-t border-subtle flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                loadSampleProgress();
+                setMobileMenuOpen(false);
+              }}
+              className={`w-full py-2 px-3 rounded-xl text-xs font-mono font-bold flex items-center justify-center gap-1.5 border ${
+                sampleProgressLoaded
+                  ? "bg-lime text-lime-dark border-lime"
+                  : "bg-surface text-primary border-subtle"
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{sampleProgressLoaded ? "Sample Progress Loaded" : "Load Sample Progress"}</span>
+            </button>
+
             {user ? (
               <>
                 <Link
                   href="/dashboard"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full py-2 px-3 text-xs font-bold text-center bg-elevated text-elevated rounded-xl"
+                  className="w-full py-2 px-3 text-xs font-bold text-center bg-elevated text-elevated rounded-xl truncate"
                 >
-                  Logged in as {user.name} ({user.studentCode})
+                  {user.name} ({user.studentCode})
+                </Link>
+                <Link
+                  href="/account"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full py-2 px-3 text-xs font-semibold text-center bg-surface border border-subtle rounded-xl text-primary flex items-center justify-center gap-1.5"
+                >
+                  <Settings className="w-3.5 h-3.5 text-muted" />
+                  <span>Profile &amp; Settings</span>
                 </Link>
                 <button
                   onClick={() => {

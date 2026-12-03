@@ -223,7 +223,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Circular SVG Readiness Ring */}
-          <div className="lg:col-span-4 flex items-center justify-center p-6 rounded-2xl bg-canvas/10 border border-subtle/40 gap-6">
+          <div className="lg:col-span-4 flex flex-col sm:flex-row items-center justify-center p-5 sm:p-6 rounded-2xl bg-canvas/10 border border-subtle/40 gap-4 sm:gap-6 text-center sm:text-left">
             <div className="relative w-32 h-32 shrink-0">
               <svg className="w-full h-full transform -rotate-90">
                 <circle cx="64" cy="64" r="50" stroke="rgba(255,255,255,0.1)" strokeWidth="10" fill="transparent" />
@@ -596,23 +596,23 @@ export default function DashboardPage() {
 
               {/* 3 Stats Boxes matching Screenshot #3 */}
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="p-3 rounded-2xl bg-white/[0.05] border border-white/10">
+                <div className="p-2.5 sm:p-3 rounded-2xl bg-white/[0.05] border border-white/10">
                   <div className="text-muted text-[10px]">Questions done</div>
-                  <div className="font-mono font-bold text-white mt-0.5">
+                  <div className="font-mono font-bold text-white mt-0.5 text-[11px] sm:text-xs">
                     {activeStats.totalAnswered}/{activeStats.totalQuestions}
                   </div>
                 </div>
 
-                <div className="p-3 rounded-2xl bg-white/[0.05] border border-white/10">
+                <div className="p-2.5 sm:p-3 rounded-2xl bg-white/[0.05] border border-white/10">
                   <div className="text-muted text-[10px]">Topics done</div>
-                  <div className="font-mono font-bold text-white mt-0.5">
+                  <div className="font-mono font-bold text-white mt-0.5 text-[11px] sm:text-xs">
                     {sampleProgressLoaded && activeSubject.id === "prog-fund" ? "0/16" : `0/${activeSubject.subTopics.length}`}
                   </div>
                 </div>
 
-                <div className="p-3 rounded-2xl bg-white/[0.05] border border-white/10">
+                <div className="p-2.5 sm:p-3 rounded-2xl bg-white/[0.05] border border-white/10">
                   <div className="text-muted text-[10px]">Accuracy</div>
-                  <div className="font-mono font-bold text-lime mt-0.5">
+                  <div className="font-mono font-bold text-lime mt-0.5 text-[11px] sm:text-xs">
                     {activeStats.accuracy}%
                   </div>
                 </div>
@@ -630,10 +630,10 @@ export default function DashboardPage() {
                     return (
                       <div
                         key={st.id}
-                        className="flex items-center justify-between text-xs py-1.5 border-b border-white/[0.06]"
+                        className="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-white/[0.06]"
                       >
-                        <span className="text-muted truncate max-w-[190px]">{st.name}</span>
-                        <div className="flex items-center gap-3">
+                        <span className="text-muted truncate min-w-0 flex-1">{st.name}</span>
+                        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                           <div className="w-16 bg-white/10 h-1 rounded-full overflow-hidden">
                             <div
                               className="bg-lime h-full rounded-full"

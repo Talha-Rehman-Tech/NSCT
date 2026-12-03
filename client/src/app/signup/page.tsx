@@ -68,7 +68,8 @@ export default function SignupPage() {
         email: cleanEmail,
         studentCode: user?.studentCode || "CUI-2026",
       });
-      router.push("/onboarding");
+      router.refresh();
+      window.location.assign("/onboarding");
       return;
     }
 
@@ -100,7 +101,8 @@ export default function SignupPage() {
               studentCode: user?.studentCode || "CUI-2026",
             });
           }
-          router.push("/onboarding");
+          router.refresh();
+      window.location.assign("/onboarding");
           return;
         }
         const errMsg = signupJson?.error?.message || signupJson?.error || "Sign-up failed. Please verify your details.";
@@ -125,7 +127,8 @@ export default function SignupPage() {
         });
       }
 
-      router.push("/onboarding");
+      router.refresh();
+      window.location.assign("/onboarding");
     } catch (err: any) {
       console.error("[Signup Error]:", err);
       let msg = err.message || "Sign-up failed. Please verify your details.";

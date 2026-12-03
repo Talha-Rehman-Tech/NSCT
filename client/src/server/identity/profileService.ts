@@ -92,26 +92,20 @@ export async function createOrUpdateProfile(input: CreateProfileInput) {
     }
   }
 
-  // Verify auth_user_id exists in auth.users before inserting to prevent foreign key errors
-  try {
-    const { data: userCheck } = await supabaseAdmin.auth.admin.getUserById(authUserId);
-    if (!userCheck?.user) {
-      // In demo mode or if user not in auth.users, return structured profile gracefully
-      return {
-        id: "00000000-0000-0000-0000-000000000001",
-        auth_user_id: authUserId,
-        email: email || "",
-        display_name: displayName,
-        phone_number: phoneNumber || "",
-        university: university || "COMSATS University Islamabad",
-        semester: semester || "7th Semester",
-        room_code: roomCode,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-    }
-  } catch (authErr) {
-    console.warn("[profileService] Auth user check skipped:", authErr);
+  // Verify auth_user_id exists only for the demo sentinel UUID; real users proceed to database upsert
+  if (authUserId === "00000000-0000-0000-0000-000000000000") {
+    return {
+      id: "00000000-0000-0000-0000-000000000001",
+      auth_user_id: authUserId,
+      email: email || "",
+      display_name: displayName,
+      phone_number: phoneNumber || "",
+      university: university || "COMSATS University Islamabad",
+      semester: semester || "7th Semester",
+      room_code: roomCode,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
   }
 
   const payload = {
