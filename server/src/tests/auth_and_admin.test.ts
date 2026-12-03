@@ -12,11 +12,11 @@ const SERVICE_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU";
 const ADMIN_PASSKEY = process.env.ADMIN_PASSKEY || "NSCT-ADMIN-2026";
 
-describe("Express /auth (Email OTP + Google OAuth) & Super Admin Console Suite", () => {
+describe("Express /auth (Email OTP) & Super Admin Console Suite", () => {
   // =========================================================================
-  // 1. EXPRESS /auth ROUTES (OTP, GOOGLE OAUTH, /auth/me)
+  // 1. EXPRESS /auth ROUTES (OTP, /auth/me)
   // =========================================================================
-  describe("1. Express /auth Email OTP & Google OAuth", () => {
+  describe("1. Express /auth Email OTP", () => {
     it("POST /auth/send-otp rejects invalid emails and triggers OTP for valid emails", async () => {
       const badRes = await fetch(`${BASE_URL}/auth/send-otp`, {
         method: "POST",
@@ -66,24 +66,6 @@ describe("Express /auth (Email OTP + Google OAuth) & Super Admin Console Suite",
         body: JSON.stringify({ email: "student@cui.edu.pk", token: "000000" }),
       });
       assert.equal(wrongOtpRes.status, 401);
-    });
-
-    it("GET /auth/google returns Supabase Google OAuth URL with redirectTo", async () => {
-      const res = await fetch(`${BASE_URL}/auth/google`);
-      assert.equal(res.status, 200);
-      const json = await res.json();
-      assert.equal(json.success, true);
-      assert.equal(json.provider, "google");
-      assert.ok(typeof json.url === "string" && json.url.includes("provider=google"));
-      assert.ok(json.url.includes("redirect_to="));
-    });
-
-    it("GET /auth/callback validates code query parameter and rejects forged code", async () => {
-      const missingRes = await fetch(`${BASE_URL}/auth/callback`);
-      assert.equal(missingRes.status, 400);
-
-      const badCodeRes = await fetch(`${BASE_URL}/auth/callback?code=forged-oauth-code`);
-      assert.equal(badCodeRes.status, 401);
     });
 
     it("GET /auth/me enforces Bearer JWT strictly and returns req.user", async () => {

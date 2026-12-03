@@ -9,6 +9,4 @@ export const authRouter = Router();
 
 authRouter.post("/send-otp", otpRateLimit, (req, res, next) => authController.sendOtp(req, res, next));
 authRouter.post("/verify-otp", otpRateLimit, (req, res, next) => authController.verifyOtp(req, res, next));
-authRouter.get("/google", (req, res, next) => authController.googleOAuth(req, res, next));
-authRouter.get("/callback", (req, res, next) => authController.oauthCallback(req, res, next));
 authRouter.get("/me", requireStrictAuth, (req, res, next) => authController.getMe(req, res, next));

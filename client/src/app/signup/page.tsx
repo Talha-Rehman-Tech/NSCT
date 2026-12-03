@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { usePulse } from "@/context/PulseContext";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { GoogleOAuthButton } from "@/components/auth/GoogleOAuthButton";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -341,14 +340,17 @@ export default function SignupPage() {
               <div className="p-4 rounded-2xl bg-canvas border border-subtle space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-mono uppercase text-lime font-bold">Email Verification</span>
-                  <a
-                    href="http://localhost:54324"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[11px] font-mono text-lime hover:underline font-bold"
-                  >
-                    Open Mailbox (Port 54324) ↗
-                  </a>
+                  {typeof window !== "undefined" &&
+                    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") && (
+                      <a
+                        href="http://localhost:54324"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] font-mono text-lime hover:underline font-bold"
+                      >
+                        Open Local Mailbox (Port 54324) ↗
+                      </a>
+                    )}
                 </div>
                 <p className="text-xs text-muted">
                   We sent a confirmation email &amp; verification code to <span className="font-bold text-primary">{email}</span>. Click the link in your email or enter the 6-digit OTP code below:
@@ -490,22 +492,6 @@ export default function SignupPage() {
                 <span>{isLoading ? "Validating & Creating Account..." : "Continue to University Setup"}</span>
                 <ArrowRight className="w-4 h-4 text-[#C6F432]" />
               </button>
-
-              {/* Divider */}
-              <div className="relative flex items-center py-0.5">
-                <div className="flex-grow border-t border-subtle" />
-                <span className="shrink-0 mx-3 text-[10px] font-mono uppercase tracking-wider text-muted">
-                  or continue with
-                </span>
-                <div className="flex-grow border-t border-subtle" />
-              </div>
-
-              {/* Google OAuth Signup Button */}
-              <GoogleOAuthButton
-                mode="signup"
-                disabled={isLoading}
-                onError={(msg) => setErrorMessage(msg)}
-              />
             </form>
           )}
 

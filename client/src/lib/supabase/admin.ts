@@ -1,8 +1,8 @@
 import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
 
-let _adminClient: SupabaseClient | null = null;
+let _adminClient: SupabaseClient<any> | null = null;
 
-export function createAdminClient(): SupabaseClient {
+export function createAdminClient(): SupabaseClient<any> {
   const supabaseUrl =
     process.env.SUPABASE_INTERNAL_URL ||
     process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -16,7 +16,7 @@ export function createAdminClient(): SupabaseClient {
     console.warn("[AdminClient] SUPABASE_SERVICE_ROLE_KEY not configured. Falling back to anon/placeholder key.");
   }
 
-  return createSupabaseClient(supabaseUrl, supabaseServiceKey, {
+  return createSupabaseClient<any>(supabaseUrl, supabaseServiceKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
@@ -24,13 +24,13 @@ export function createAdminClient(): SupabaseClient {
   });
 }
 
-export function getSupabaseAdmin(): SupabaseClient {
+export function getSupabaseAdmin(): SupabaseClient<any> {
   if (_adminClient) return _adminClient;
   _adminClient = createAdminClient();
   return _adminClient;
 }
 
-export const supabaseAdmin: SupabaseClient = new Proxy({} as SupabaseClient, {
+export const supabaseAdmin: SupabaseClient<any> = new Proxy({} as SupabaseClient<any>, {
   get(_target, prop) {
     const client = getSupabaseAdmin();
     const value = (client as any)[prop];

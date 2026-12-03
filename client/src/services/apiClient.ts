@@ -1,17 +1,11 @@
 import { supabase } from "@/lib/supabase";
 
 const rawServerUrl =
-  process.env.NEXT_PUBLIC_SERVER_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
+  process.env.NEXT_PUBLIC_SERVER_URL ||
   "";
 
-const cleanServerUrl = rawServerUrl.replace(/\/+$/, "");
-
-const SERVER_URL = cleanServerUrl
-  ? cleanServerUrl
-  : (typeof window !== "undefined" && !window.location.hostname.includes("localhost")
-    ? ""
-    : "http://localhost:5000");
+const SERVER_URL = rawServerUrl.replace(/\/+$/, "");
 
 export async function apiFetch<T = any>(
   endpoint: string,
@@ -47,8 +41,8 @@ export async function apiFetch<T = any>(
       credentials: "include",
     });
   } catch (netErr) {
-    // If external Express backend (e.g. port 5000) is unreachable, fallback to internal Next.js App Router route
-    if (typeof window !== "undefined" && url.startsWith("http://localhost:5000")) {
+    // If external Express backend URL is configured but unreachable, fallback to internal Next.js App Router route
+    if (typeof window !== "undefined" && SERVER_URL && url.startsWith(SERVER_URL)) {
       try {
         response = await fetch(path, {
           ...options,

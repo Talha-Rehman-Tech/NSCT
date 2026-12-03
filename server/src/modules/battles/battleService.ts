@@ -69,8 +69,7 @@ export class BattleService {
     try {
       const { data: bq, error: bqErr } = await supabase.rpc("fn_next_battle_questions", {
         p_battle_id: battle.id,
-        p_topic_id: topicId || null,
-        p_difficulty: "medium",
+        p_topic_ids: topicId ? [topicId] : null,
         p_count: questionCount,
       });
 

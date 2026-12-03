@@ -8,6 +8,7 @@ export interface AppConfig {
   supabaseUrl: string;
   supabaseAnonKey: string;
   supabaseServiceRoleKey: string;
+  frontendUrl: string;
   clientUrls: string[];
   redirectUrl: string;
   adminEmails: string[];
@@ -32,15 +33,18 @@ export const config: AppConfig = {
   supabaseUrl: process.env.SUPABASE_URL || "http://localhost:54321",
   supabaseAnonKey: process.env.SUPABASE_ANON_KEY || "",
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || "",
-  clientUrls: parseList(process.env.CLIENT_URL, [
-    "http://localhost:3000",
-    "http://localhost:8080",
-    "http://127.0.0.1:3000",
-  ]),
+  frontendUrl: process.env.FRONTEND_URL || "http://localhost:3000",
+  clientUrls: parseList(
+    [process.env.FRONTEND_URL || "http://localhost:3000", process.env.CLIENT_URL]
+      .filter(Boolean)
+      .join(","),
+    ["http://localhost:3000", "http://localhost:8080", "http://127.0.0.1:3000"]
+  ),
   redirectUrl: process.env.REDIRECT_URL || "http://localhost:5000/auth/callback",
   adminEmails: parseList(process.env.ADMIN_EMAILS).map((e) => e.toLowerCase()),
   adminPasskey: process.env.ADMIN_PASSKEY || "",
   adminTokenSecret:
+    process.env.ADMIN_SESSION_SECRET ||
     process.env.ADMIN_JWT_SECRET ||
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     "nsct-super-admin-fallback-secret",

@@ -90,7 +90,7 @@ export async function inviteFriendToBattle(input: InviteFriendInput) {
   if (selectedQuestions.length > 0) {
     const battleQInserts = selectedQuestions.map((q: any, idx: number) => ({
       battle_id: battle.id,
-      question_id: q.id,
+      question_id: q.question_id || q.id,
       position: idx + 1,
     }));
     // Database trigger trg_battle_questions_exposure will log exposure for both participants automatically

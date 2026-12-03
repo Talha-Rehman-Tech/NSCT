@@ -73,12 +73,8 @@ const UNIVERSITIES = [
 const SEMESTERS = ["5th Semester", "6th Semester", "7th Semester", "8th Semester", "Graduated"];
 
 function getServerBase(): string {
-  const raw = process.env.NEXT_PUBLIC_SERVER_URL || process.env.NEXT_PUBLIC_API_URL || "";
-  if (raw) return raw.replace(/\/+$/, "");
-  if (typeof window !== "undefined" && window.location.hostname.includes("localhost")) {
-    return "http://localhost:5000";
-  }
-  return "";
+  const raw = process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_SERVER_URL || "";
+  return raw.replace(/\/+$/, "");
 }
 
 async function adminApi<T = any>(path: string, options: RequestInit = {}, token?: string | null): Promise<T> {

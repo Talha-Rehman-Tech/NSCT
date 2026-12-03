@@ -15,9 +15,9 @@ export async function GET() {
       totalQuestionsAvailable: QUESTION_BANK.length,
     },
     integrations: {
-      nodeBackendReady: Boolean(API_CONFIG.nodeBackendUrl),
-      pythonModelReady: Boolean(API_CONFIG.pythonModelUrl),
-      awsConfigured: Boolean(API_CONFIG.aws.region),
+      expressBackendConfigured: Boolean(API_CONFIG.serverUrl),
+      supabaseConfigured: Boolean(API_CONFIG.supabaseUrl),
+      deploymentTarget: "vercel_supabase",
     },
   });
 }

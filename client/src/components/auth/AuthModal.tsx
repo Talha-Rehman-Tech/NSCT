@@ -32,17 +32,6 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
     onClose();
   };
 
-  const handleGoogleSignIn = () => {
-    saveStoredUser({
-      id: "user-google-1",
-      name: "Talha Rehman",
-      email: "talharehman2567@gmail.com",
-      role: "Student",
-    });
-    if (onSuccess) onSuccess();
-    onClose();
-  };
-
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="w-full max-w-4xl bg-white dark:bg-[#161719] rounded-3xl border border-[#E7E4DC] dark:border-[#27292D] shadow-2xl overflow-hidden relative grid grid-cols-1 md:grid-cols-12 animate-scaleUp">
@@ -236,7 +225,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
 
           {/* Form Footer */}
           <div className="pt-4 border-t border-[#F0ECE1] dark:border-[#222428] text-center text-[10px] text-gray-400 font-mono">
-            Secured by Clerk / Supabase. Passwords are never stored on our servers.
+            Secured by Supabase Auth. Passwords are never stored on our servers.
           </div>
         </div>
       </div>

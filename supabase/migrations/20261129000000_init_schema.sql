@@ -32,8 +32,34 @@ create table if not exists public.battle_rooms (
   host_name text not null,
   questions jsonb not null,
   status text default 'WAITING',
+  opponent_code text,
+  opponent_name text,
+  opponent_uni text,
+  host_score int default 0,
+  opponent_score int default 0,
+  host_current_index int default 0,
+  opponent_current_index int default 0,
+  host_answers jsonb default '{}'::jsonb,
+  opponent_answers jsonb default '{}'::jsonb,
+  host_finished boolean default false,
+  opponent_finished boolean default false,
+  updated_at timestamptz default now(),
   created_at timestamptz default now()
 );
+
+alter table public.battle_rooms
+  add column if not exists opponent_code text,
+  add column if not exists opponent_name text,
+  add column if not exists opponent_uni text,
+  add column if not exists host_score int default 0,
+  add column if not exists opponent_score int default 0,
+  add column if not exists host_current_index int default 0,
+  add column if not exists opponent_current_index int default 0,
+  add column if not exists host_answers jsonb default '{}'::jsonb,
+  add column if not exists opponent_answers jsonb default '{}'::jsonb,
+  add column if not exists host_finished boolean default false,
+  add column if not exists opponent_finished boolean default false,
+  add column if not exists updated_at timestamptz default now();
 
 -- 4. Battle Invites Table
 create table if not exists public.battle_invites (

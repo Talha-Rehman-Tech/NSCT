@@ -5,10 +5,11 @@ const nextConfig = {
   async rewrites() {
     const rawUrl =
       process.env.INTERNAL_SERVER_URL ||
-      process.env.NEXT_PUBLIC_SERVER_URL ||
       process.env.NEXT_PUBLIC_API_URL ||
-      'http://localhost:5000';
+      process.env.NEXT_PUBLIC_SERVER_URL ||
+      (process.env.NODE_ENV !== 'production' ? 'http://localhost:5000' : '');
     const serverUrl = rawUrl.replace(/\/+$/, '');
+    if (!serverUrl) return [];
     return [
       {
         source: '/api/v1/:path*',

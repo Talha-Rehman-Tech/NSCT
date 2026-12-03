@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { usePulse } from "@/context/PulseContext";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { GoogleOAuthButton } from "@/components/auth/GoogleOAuthButton";
 
 function LoginContent() {
   const router = useRouter();
@@ -354,22 +353,6 @@ function LoginContent() {
               <span>{isLoading ? "Signing in..." : "Sign In to Portal"}</span>
               <ArrowRight className="w-4 h-4 text-[#C6F432]" />
             </button>
-
-            {/* Divider */}
-            <div className="relative flex items-center py-1">
-              <div className="flex-grow border-t border-subtle" />
-              <span className="shrink-0 mx-3 text-[10px] font-mono uppercase tracking-wider text-muted">
-                or continue with
-              </span>
-              <div className="flex-grow border-t border-subtle" />
-            </div>
-
-            {/* Google OAuth Login Button */}
-            <GoogleOAuthButton
-              mode="login"
-              disabled={isLoading}
-              onError={(msg) => setErrorMessage(msg)}
-            />
           </form>
 
           {/* Bottom Security Footer */}
