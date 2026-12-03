@@ -126,6 +126,44 @@ describe("Professional QA & Security Hardening Test Suite", () => {
       const json = await res.json();
       assert.equal(json.profile?.roomCode, "CUI-2026");
     });
+
+    it("rejects DELETE /api/v1/me when unauthenticated or using demo bypass", async () => {
+      const unauthRes = await fetch(`${BASE_URL}/api/v1/me`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: "Password123", confirmText: "DELETE" }),
+      });
+      assert.equal(unauthRes.status, 401);
+
+      const demoRes = await fetch(`${BASE_URL}/api/v1/me`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          "x-demo-bypass": "true",
+        },
+        body: JSON.stringify({ password: "Password123", confirmText: "DELETE" }),
+      });
+      assert.equal(demoRes.status, 401);
+    });
+
+    it("blocks unauthenticated IDOR access to legacy /api/profile and /api/attempts", async () => {
+      const profileRes = await fetch(`${CLIENT_URL}/api/profile?userId=00000000-0000-0000-0000-000000000000`);
+      assert.equal(profileRes.status, 401);
+
+      const attemptsRes = await fetch(`${CLIENT_URL}/api/attempts?userId=00000000-0000-0000-0000-000000000000`);
+      assert.equal(attemptsRes.status, 401);
+
+      const serverProfileRes = await fetch(`${BASE_URL}/api/profile?userId=00000000-0000-0000-0000-000000000000`);
+      assert.equal(serverProfileRes.status, 401);
+    });
+
+    it("rejects CORS requests from untrusted third-party origins", async () => {
+      const res = await fetch(`${BASE_URL}/health/live`, {
+        headers: { Origin: "https://evil-attacker.example.com" },
+      });
+      assert.equal(res.status, 500);
+      assert.equal(res.headers.get("access-control-allow-origin"), null);
+    });
   });
 
   // =========================================================================

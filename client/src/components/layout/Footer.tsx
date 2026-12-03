@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowUp, Instagram, Linkedin, Youtube, Facebook, Github, Globe } from "lucide-react";
 
 // Custom TikTok icon SVG
@@ -14,6 +15,11 @@ function TikTokIcon({ className = "w-4 h-4" }: { className?: string }) {
 }
 
 export function Footer() {
+  const pathname = usePathname();
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };

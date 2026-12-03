@@ -7,6 +7,7 @@ import {
   TestSessionResult,
 } from "@/types/nsct";
 import { OFFICIAL_NSCT_SYLLABUS } from "@/data/nsctSyllabus";
+import { supabase } from "@/lib/supabase";
 
 interface PulseContextType {
   // Theme
@@ -22,6 +23,7 @@ interface PulseContextType {
   setStudentProfile: (profile: StudentProfile) => void;
   syncUserProfile: () => Promise<void>;
   logout: () => Promise<void>;
+  deleteAccount: (password: string, confirmText: string) => Promise<void>;
 
   // Syllabus & Masteries
   subjectAreas: SubjectArea[];
@@ -90,15 +92,12 @@ export function PulseProvider({ children }: { children: ReactNode }) {
 
   const syncUserProfile = async () => {
     try {
-      const { createBrowserClient } = await import("@supabase/ssr");
-      const supabase = createBrowserClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321",
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
-      );
-
       const { data: { user: authUser } } = await supabase.auth.getUser();
       if (authUser) {
         setIsDemoMode(false);
+        if (typeof document !== "undefined") {
+          document.cookie = "nsct_demo_mode=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+        }
         let p: any = null;
         try {
           const { apiFetch } = await import("@/services/apiClient");
@@ -144,31 +143,20 @@ export function PulseProvider({ children }: { children: ReactNode }) {
     syncUserProfile();
 
     // Listen to real-time auth changes
-    let subscription: any = null;
-    import("@supabase/ssr").then(({ createBrowserClient }) => {
-      const supabase = createBrowserClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321",
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
-      );
-
-      const { data } = supabase.auth.onAuthStateChange((event) => {
-        if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
-          syncUserProfile();
-        } else if (event === "SIGNED_OUT") {
-          setUser(null);
-          setIsDemoMode(false);
-          try {
-            localStorage.removeItem("nsct_user");
-          } catch {}
-        }
-      });
-      subscription = data.subscription;
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+        syncUserProfile();
+      } else if (event === "SIGNED_OUT") {
+        setUser(null);
+        setIsDemoMode(false);
+        try {
+          localStorage.removeItem("nsct_user");
+        } catch {}
+      }
     });
 
     return () => {
-      if (subscription?.unsubscribe) {
-        subscription.unsubscribe();
-      }
+      data.subscription?.unsubscribe();
     };
   }, []);
 
@@ -224,27 +212,52 @@ export function PulseProvider({ children }: { children: ReactNode }) {
     setIsDemoMode(false);
     try {
       localStorage.setItem("nsct_user", JSON.stringify(profile));
+      if (typeof document !== "undefined") {
+        document.cookie = "nsct_demo_mode=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+      }
     } catch { }
   };
 
-  const logout = async () => {
-    try {
-      const { createBrowserClient } = await import("@supabase/ssr");
-      const supabase = createBrowserClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL || "",
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
-      );
-      await supabase.auth.signOut();
-    } catch { }
+  const clearClientStorage = () => {
     if (typeof document !== "undefined") {
       document.cookie = "nsct_demo_mode=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     }
     setUser(null);
     setIsDemoMode(false);
+    setTestHistory([]);
+    setLatestTestResult(null);
     try {
       localStorage.removeItem("nsct_user");
       localStorage.removeItem("nsct_demo_mode");
+      localStorage.removeItem("nsct_latest_test");
+      localStorage.removeItem("prep_nsct_sessions_v1");
+      localStorage.removeItem("prep_nsct_user_v1");
     } catch { }
+  };
+
+  const logout = async () => {
+    try {
+      await supabase.auth.signOut();
+    } catch { }
+    clearClientStorage();
+  };
+
+  const deleteAccount = async (password: string, confirmText: string) => {
+    if (isDemoMode || user?.id === "usr-demo-01") {
+      clearClientStorage();
+      return;
+    }
+
+    const { apiFetch } = await import("@/services/apiClient");
+    await apiFetch("/api/v1/me", {
+      method: "DELETE",
+      body: JSON.stringify({ password, confirmText }),
+    });
+
+    try {
+      await supabase.auth.signOut();
+    } catch { }
+    clearClientStorage();
   };
 
   // 3. Subject Areas
@@ -377,6 +390,7 @@ export function PulseProvider({ children }: { children: ReactNode }) {
         setStudentProfile,
         syncUserProfile,
         logout,
+        deleteAccount,
         subjectAreas,
         updateSubjectAccuracy,
         testHistory,

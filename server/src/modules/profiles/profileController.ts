@@ -53,11 +53,33 @@ export class ProfileController {
     }
   }
 
-  // Legacy compatibility for /api/profile
+  async deleteMe(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const user = req.user;
+      if (!user || user.isDemo) {
+        throw new AppError("Strict authenticated session required to delete an account.", 401, "UNAUTHORIZED");
+      }
+
+      const { password, confirmText } = req.body || {};
+      await profileService.deleteAccount(user.authUserId, user.email, password, confirmText);
+
+      res.json({
+        success: true,
+        message: "Your account and all associated telemetry have been permanently deleted.",
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  // Legacy compatibility for /api/profile (strictly bound to authenticated user — prevents IDOR)
   async legacyGetOrPost(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const user = req.user;
-      const targetAuthId = user?.authUserId || (req.query.userId as string) || "00000000-0000-0000-0000-000000000000";
+      if (!user) {
+        throw new AppError("Unauthorized", 401, "UNAUTHORIZED");
+      }
+      const targetAuthId = user.authUserId;
 
       if (req.method === "POST") {
         const updated = await profileService.updateProfile(targetAuthId, req.body);
@@ -71,7 +93,7 @@ export class ProfileController {
         return;
       }
 
-      const profile = await profileService.getProfile(targetAuthId);
+      const profile = await profileService.getProfile(targetAuthId, user.email);
       res.json({
         profile: {
           ...profile,

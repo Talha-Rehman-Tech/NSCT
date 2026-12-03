@@ -1,8 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  output: process.env.DOCKER_BUILD === 'true' ? 'standalone' : undefined,
   async rewrites() {
-    const rawUrl = process.env.NEXT_PUBLIC_SERVER_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    const rawUrl =
+      process.env.INTERNAL_SERVER_URL ||
+      process.env.NEXT_PUBLIC_SERVER_URL ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      'http://localhost:5000';
     const serverUrl = rawUrl.replace(/\/+$/, '');
     return [
       {

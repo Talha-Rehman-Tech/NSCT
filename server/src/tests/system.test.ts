@@ -309,8 +309,10 @@ describe("NSCT Pulse Express Backend — System Verification Suite", () => {
 
   // 11. Legacy Backward Compatibility
   describe("Legacy API Compatibility", () => {
-    it("GET /api/profile returns profile in legacy format", async () => {
-      const res = await fetch(`${baseUrl}/api/profile?userId=00000000-0000-0000-0000-000000000000`);
+    it("GET /api/profile returns profile in legacy format when authenticated", async () => {
+      const res = await fetch(`${baseUrl}/api/profile`, {
+        headers: { "x-demo-bypass": "true" },
+      });
       assert.equal(res.status, 200);
       const data = await res.json();
       assert.ok(data.profile);

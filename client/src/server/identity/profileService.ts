@@ -138,3 +138,30 @@ export async function createOrUpdateProfile(input: CreateProfileInput) {
 
   return data;
 }
+
+export async function deleteStudentAccount(authUserId: string): Promise<void> {
+  const profile = await getProfileByAuthId(authUserId);
+
+  if (profile) {
+    await supabaseAdmin
+      .from("battle_invites")
+      .delete()
+      .or(`sender_profile_id.eq.${profile.id},sender_code.eq.${profile.room_code},receiver_code.eq.${profile.room_code}`);
+
+    await supabaseAdmin
+      .from("battles")
+      .update({ created_by: null })
+      .eq("created_by", profile.id);
+
+    await supabaseAdmin.from("profiles").delete().eq("id", profile.id);
+  }
+
+  await supabaseAdmin.from("test_attempts").delete().eq("user_id", authUserId);
+  await supabaseAdmin.from("student_profiles").delete().eq("user_id", authUserId);
+
+  const { error: deleteAuthError } = await supabaseAdmin.auth.admin.deleteUser(authUserId);
+  if (deleteAuthError) {
+    console.error("[profileService.deleteStudentAccount] Auth delete error:", deleteAuthError);
+    throw new Error(deleteAuthError.message);
+  }
+}

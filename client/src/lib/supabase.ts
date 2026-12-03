@@ -1,7 +1,11 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321";
+const publicSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321";
+const internalSupabaseUrl =
+  typeof window === "undefined"
+    ? process.env.SUPABASE_INTERNAL_URL || publicSupabaseUrl
+    : publicSupabaseUrl;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key";
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || supabaseAnonKey;
 
@@ -17,8 +21,8 @@ export const isSupabaseConfigured = (): boolean => {
 // Client-side / Realtime instance with full SSR Cookie synchronization
 export const supabase =
   typeof window !== "undefined"
-    ? createBrowserClient(supabaseUrl, supabaseAnonKey)
-    : createClient(supabaseUrl, supabaseAnonKey, {
+    ? createBrowserClient(publicSupabaseUrl, supabaseAnonKey)
+    : createClient(internalSupabaseUrl, supabaseAnonKey, {
         auth: {
           persistSession: false,
           autoRefreshToken: false,
@@ -26,7 +30,7 @@ export const supabase =
       });
 
 // Server-side / Admin instance for API routes
-export const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+export const supabaseAdmin = createClient(internalSupabaseUrl, supabaseServiceKey, {
   auth: {
     persistSession: false,
     autoRefreshToken: false,

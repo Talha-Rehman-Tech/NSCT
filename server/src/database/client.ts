@@ -3,6 +3,8 @@ import { config } from "../config/index.js";
 
 let _adminClient: SupabaseClient | null = null;
 let _anonClient: SupabaseClient | null = null;
+let _oauthClient: SupabaseClient | null = null;
+const _pkceMemoryStorage = new Map<string, string>();
 
 export const isDatabaseConfigured = (): boolean => {
   return Boolean(
@@ -43,6 +45,33 @@ export const getSupabaseAnon = (): SupabaseClient => {
   });
 
   return _anonClient;
+};
+
+/**
+ * PKCE-configured Supabase client with in-memory verifier storage for server-side OAuth code exchange.
+ */
+export const getSupabaseOAuth = (): SupabaseClient => {
+  if (_oauthClient) return _oauthClient;
+
+  _oauthClient = createClient(config.supabaseUrl, config.supabaseAnonKey, {
+    auth: {
+      flowType: "pkce",
+      persistSession: true,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storage: {
+        getItem: (key: string) => _pkceMemoryStorage.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          _pkceMemoryStorage.set(key, value);
+        },
+        removeItem: (key: string) => {
+          _pkceMemoryStorage.delete(key);
+        },
+      },
+    },
+  });
+
+  return _oauthClient;
 };
 
 // Export proxy for backwards compatibility

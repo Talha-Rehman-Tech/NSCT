@@ -59,6 +59,10 @@ export function Navbar() {
     }
   };
 
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   // Unauthenticated guests only see Syllabus and Practice; authenticated users get Dashboard and 1v1 Arena
   const navLinks = user
     ? [

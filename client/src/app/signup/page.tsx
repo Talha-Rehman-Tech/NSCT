@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { usePulse } from "@/context/PulseContext";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { GoogleOAuthButton } from "@/components/auth/GoogleOAuthButton";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -53,8 +54,8 @@ export default function SignupPage() {
       return;
     }
 
-    if (password.length < 6) {
-      setErrorMessage("Password must be at least 6 characters long.");
+    if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password)) {
+      setErrorMessage("Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number.");
       setIsLoading(false);
       return;
     }
@@ -441,16 +442,17 @@ export default function SignupPage() {
               </div>
 
               {/* Password Field */}
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-primary">Password</label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type={showPassword ? "text" : "password"}
                     required
+                    minLength={8}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 6 characters"
+                    placeholder="8+ chars (A-Z, a-z, 0-9)"
                     className="w-full pl-10 pr-11 py-2.5 rounded-2xl bg-canvas border border-subtle text-xs sm:text-sm text-primary placeholder:text-muted/60 focus:outline-none focus:border-[#C6F432] focus:ring-2 focus:ring-[#C6F432]/25 transition-all"
                   />
                   <button
@@ -461,6 +463,22 @@ export default function SignupPage() {
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                {password.length > 0 && (
+                  <div className="flex flex-wrap gap-2 text-[10px] font-mono pt-0.5">
+                    <span className={password.length >= 8 ? "text-lime font-bold" : "text-muted"}>
+                      {password.length >= 8 ? "✓" : "•"} 8+ chars
+                    </span>
+                    <span className={/[A-Z]/.test(password) ? "text-lime font-bold" : "text-muted"}>
+                      {/[A-Z]/.test(password) ? "✓" : "•"} Uppercase
+                    </span>
+                    <span className={/[a-z]/.test(password) ? "text-lime font-bold" : "text-muted"}>
+                      {/[a-z]/.test(password) ? "✓" : "•"} Lowercase
+                    </span>
+                    <span className={/\d/.test(password) ? "text-lime font-bold" : "text-muted"}>
+                      {/\d/.test(password) ? "✓" : "•"} Number
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Primary Action Button */}
@@ -472,6 +490,22 @@ export default function SignupPage() {
                 <span>{isLoading ? "Validating & Creating Account..." : "Continue to University Setup"}</span>
                 <ArrowRight className="w-4 h-4 text-[#C6F432]" />
               </button>
+
+              {/* Divider */}
+              <div className="relative flex items-center py-0.5">
+                <div className="flex-grow border-t border-subtle" />
+                <span className="shrink-0 mx-3 text-[10px] font-mono uppercase tracking-wider text-muted">
+                  or continue with
+                </span>
+                <div className="flex-grow border-t border-subtle" />
+              </div>
+
+              {/* Google OAuth Signup Button */}
+              <GoogleOAuthButton
+                mode="signup"
+                disabled={isLoading}
+                onError={(msg) => setErrorMessage(msg)}
+              />
             </form>
           )}
 

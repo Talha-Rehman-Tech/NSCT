@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { usePulse } from "@/context/PulseContext";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { GoogleOAuthButton } from "@/components/auth/GoogleOAuthButton";
 
 function LoginContent() {
   const router = useRouter();
@@ -31,6 +32,30 @@ function LoginContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
+
+  const handleForgotPassword = async () => {
+    setErrorMessage(null);
+    setResetMessage(null);
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setErrorMessage("Please enter your registered email address first, then click Forgot password.");
+      return;
+    }
+    if (!isSupabaseConfigured()) {
+      setErrorMessage("Password reset requires a live Supabase connection.");
+      return;
+    }
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      });
+      if (error) throw error;
+      setResetMessage(`Password reset instructions sent to ${cleanEmail}. Check your inbox (or Mailpit on port 54324 locally).`);
+    } catch (err: any) {
+      setErrorMessage(err?.message || "Failed to send password reset email.");
+    }
+  };
 
   const handleDemoBypass = () => {
     loginDemoStudent();
@@ -259,6 +284,12 @@ function LoginContent() {
             </div>
           )}
 
+          {resetMessage && (
+            <div className="p-3.5 rounded-2xl bg-[#C6F432]/15 border border-[#C6F432]/30 text-xs text-primary font-medium">
+              {resetMessage}
+            </div>
+          )}
+
           {/* Form Area */}
           <form onSubmit={handleLogin} className="space-y-4">
 
@@ -286,9 +317,13 @@ function LoginContent() {
                 <label className="block text-xs font-bold text-primary">
                   Password
                 </label>
-                <a href="#" className="text-[11px] text-muted hover:text-primary transition-colors">
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  className="text-[11px] text-muted hover:text-primary transition-colors cursor-pointer"
+                >
                   Forgot password?
-                </a>
+                </button>
               </div>
               <div className="relative">
                 <Lock className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -319,6 +354,22 @@ function LoginContent() {
               <span>{isLoading ? "Signing in..." : "Sign In to Portal"}</span>
               <ArrowRight className="w-4 h-4 text-[#C6F432]" />
             </button>
+
+            {/* Divider */}
+            <div className="relative flex items-center py-1">
+              <div className="flex-grow border-t border-subtle" />
+              <span className="shrink-0 mx-3 text-[10px] font-mono uppercase tracking-wider text-muted">
+                or continue with
+              </span>
+              <div className="flex-grow border-t border-subtle" />
+            </div>
+
+            {/* Google OAuth Login Button */}
+            <GoogleOAuthButton
+              mode="login"
+              disabled={isLoading}
+              onError={(msg) => setErrorMessage(msg)}
+            />
           </form>
 
           {/* Bottom Security Footer */}

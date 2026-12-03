@@ -1,6 +1,8 @@
 import { profileRepository, ProfileRecord } from "./profileRepository.js";
 import { DEMO_AUTH_USER } from "../../middleware/auth.js";
 import { cache } from "../../cache/redis.js";
+import { getSupabaseAnon } from "../../database/client.js";
+import { AppError } from "../../middleware/errorHandler.js";
 
 export const DEMO_PROFILE_FALLBACK: ProfileRecord = {
   id: "00000000-0000-0000-0000-000000000001",
@@ -41,6 +43,7 @@ export class ProfileService {
         auth_user_id: authUserId,
         email: fallbackEmail || "",
         display_name: displayName,
+        phone_number: "",
         university: "COMSATS University Islamabad",
         semester: "7th Semester",
         room_code: roomCode,
@@ -112,6 +115,39 @@ export class ProfileService {
       return DEMO_PROFILE_FALLBACK;
     }
     return profileRepository.findByRoomCode(roomCode);
+  }
+
+  async deleteAccount(
+    authUserId: string,
+    email: string,
+    password: string,
+    confirmText: string
+  ): Promise<void> {
+    if (!authUserId || authUserId === DEMO_AUTH_USER.authUserId) {
+      throw new AppError("Demo accounts cannot be permanently deleted.", 403, "FORBIDDEN_DEMO_ACTION");
+    }
+
+    if (confirmText !== "DELETE") {
+      throw new AppError('Please type "DELETE" to confirm account deletion.', 400, "INVALID_CONFIRMATION");
+    }
+
+    if (!password || !email) {
+      throw new AppError("Current password is required to delete your account.", 400, "PASSWORD_REQUIRED");
+    }
+
+    // Re-authenticate with Supabase to prove current password ownership
+    const supabase = getSupabaseAnon();
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (signInError) {
+      throw new AppError("Incorrect password. Account deletion aborted.", 401, "INVALID_PASSWORD");
+    }
+
+    await profileRepository.deleteAccountData(authUserId);
+    await cache.del(`nsct:profile:${authUserId}`);
   }
 }
 

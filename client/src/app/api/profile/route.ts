@@ -1,21 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import { createOrUpdateProfile, getProfileByAuthId } from "@/server/identity/profileService";
+import { getVerifiedAuthUser, isDemoRequest, DEMO_STUDENT_PROFILE } from "@/server/common/authHelper";
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get("userId");
-
-    if (!userId) {
-      return NextResponse.json({ error: "userId parameter required" }, { status: 400 });
+    const user = await getVerifiedAuthUser(request);
+    if (!user) {
+      if (isDemoRequest(request)) {
+        return NextResponse.json({
+          profile: {
+            ...DEMO_STUDENT_PROFILE,
+            user_id: DEMO_STUDENT_PROFILE.auth_user_id,
+            student_code: DEMO_STUDENT_PROFILE.room_code,
+            full_name: DEMO_STUDENT_PROFILE.display_name,
+          },
+          mockMode: true,
+        });
+      }
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     if (!isSupabaseConfigured()) {
       return NextResponse.json({ profile: null, mockMode: true });
     }
 
-    const profile = await getProfileByAuthId(userId);
+    // Always resolve profile using authenticated user.id — prevents IDOR
+    const profile = await getProfileByAuthId(user.id);
 
     return NextResponse.json({
       profile: profile
@@ -36,61 +47,58 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+    const user = await getVerifiedAuthUser(request);
+
+    if (!user) {
+      if (isDemoRequest(request)) {
+        return NextResponse.json({
+          profile: {
+            ...DEMO_STUDENT_PROFILE,
+            full_name: body.fullName || DEMO_STUDENT_PROFILE.display_name,
+            student_code: DEMO_STUDENT_PROFILE.room_code,
+          },
+          mockMode: true,
+        });
+      }
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const {
-      userId,
       fullName,
-      email,
       phoneNumber,
       university,
       semester,
       uniPrefix = "NSCT",
     } = body;
 
-    if (!userId || !fullName) {
+    if (!fullName) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
     const cleanPrefix = (uniPrefix || "NSCT").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const studentCode = `${cleanPrefix}-${randomSuffix}`;
 
-    const profileData = {
-      user_id: userId,
-      full_name: fullName,
-      email: email || "",
-      phone_number: phoneNumber || "",
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json({ profile: null, mockMode: true });
+    }
+
+    const data = await createOrUpdateProfile({
+      authUserId: user.id,
+      displayName: fullName,
+      email: user.email || "",
+      phoneNumber: phoneNumber || "",
       university: university || "COMSATS University Islamabad",
       semester: semester || "7th Semester",
-      student_code: studentCode,
-    };
+      uniPrefix: cleanPrefix,
+    });
 
-    if (!isSupabaseConfigured() || userId.startsWith("usr-")) {
-      return NextResponse.json({ profile: profileData, mockMode: true });
-    }
-
-    try {
-      const data = await createOrUpdateProfile({
-        authUserId: userId,
-        displayName: fullName,
-        email: email || "",
-        phoneNumber: phoneNumber || "",
-        university: university || "COMSATS University Islamabad",
-        semester: semester || "7th Semester",
-        uniPrefix: cleanPrefix,
-      });
-
-      return NextResponse.json({
-        profile: {
-          ...data,
-          user_id: data.auth_user_id,
-          student_code: data.room_code,
-          full_name: data.display_name,
-        },
-      });
-    } catch (dbErr: any) {
-      console.warn("[Profile POST DB Fallback]:", dbErr.message);
-      return NextResponse.json({ profile: profileData, warning: dbErr.message });
-    }
+    return NextResponse.json({
+      profile: {
+        ...data,
+        user_id: data.auth_user_id,
+        student_code: data.room_code,
+        full_name: data.display_name,
+      },
+    });
   } catch (err: any) {
     console.error("[Profile POST Exception]:", err);
     return NextResponse.json({ error: err.message }, { status: 500 });

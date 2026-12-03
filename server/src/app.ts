@@ -16,26 +16,45 @@ import { studyPlanV1Router } from "./modules/study-plans/studyPlanRoutes.js";
 import { analyticsV1Router } from "./modules/analytics/analyticsRoutes.js";
 import { explanationsV1Router } from "./modules/explanations/explanationRoutes.js";
 import { battlesV1Router, legacyBattleRouter } from "./modules/battles/battleRoutes.js";
+import { authRouter } from "./modules/auth/authRoutes.js";
+import { adminV1Router } from "./modules/admin/adminRoutes.js";
 
 export function createApp(): Express {
   const app: Express = express();
+  app.disable("x-powered-by");
+
+  // Security Response Headers
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    next();
+  });
 
   // 1. Exact CORS Origin Validation
   app.use(
     cors({
       origin: (origin, callback) => {
         if (!origin) return callback(null, true);
-        const isAllowed =
-          config.clientUrls.includes(origin) ||
-          origin.includes(".vercel.app") ||
-          origin.startsWith("http://localhost:") ||
-          origin.startsWith("http://127.0.0.1:");
+        let isAllowed = config.clientUrls.includes(origin);
+        if (!isAllowed) {
+          try {
+            const parsed = new URL(origin);
+            const host = parsed.hostname.toLowerCase();
+            isAllowed =
+              (parsed.protocol === "https:" && host.endsWith(".vercel.app")) ||
+              ((parsed.protocol === "http:" || parsed.protocol === "https:") &&
+                (host === "localhost" || host === "127.0.0.1"));
+          } catch {
+            isAllowed = false;
+          }
+        }
 
         if (isAllowed) {
           return callback(null, true);
         }
-        // Gracefully allow origin to avoid blocking Vercel preview deployments and custom domains
-        return callback(null, true);
+        return callback(new Error(`CORS policy violation: Origin '${origin}' is not authorized.`));
       },
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -71,13 +90,16 @@ export function createApp(): Express {
         analytics: "/api/v1/analytics/topics",
         explainMistake: "POST /api/v1/explain-mistake",
         battles: "/api/v1/battles",
+        auth: "/auth",
+        admin: "/api/v1/admin",
       },
     });
   });
 
-  // 6. Mount Health Routes
+  // 6. Mount Health & Auth Routes
   app.use("/health", healthRouter);
   app.use("/api/v1/health", healthRouter);
+  app.use("/auth", authRouter);
 
   // 7. Mount Canonical API v1 Domain Modules
   app.use("/api/v1", profileV1Router);
@@ -88,6 +110,7 @@ export function createApp(): Express {
   app.use("/api/v1/analytics", analyticsV1Router);
   app.use("/api/v1/explain-mistake", explanationsV1Router);
   app.use("/api/v1/battles", battlesV1Router);
+  app.use("/api/v1/admin", adminV1Router);
 
   // 8. Mount Legacy Routes for Backward Compatibility during migration
   app.use("/api/profile", legacyProfileRouter);

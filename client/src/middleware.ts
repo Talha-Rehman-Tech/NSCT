@@ -1,6 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
+function applySecurityHeaders(res: NextResponse): NextResponse {
+  res.headers.set("X-Content-Type-Options", "nosniff");
+  res.headers.set("X-Frame-Options", "DENY");
+  res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  return res;
+}
+
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({
     request: {
@@ -22,6 +30,8 @@ export async function middleware(request: NextRequest) {
   // 2. Public route whitelist (Landing, Syllabus, Practice view, and Auth are public; Dashboard & Arena require auth)
   const isPublicRoute =
     pathname === "/" ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
     pathname === "/syllabus" ||
     pathname === "/practice" ||
     pathname === "/quiz" ||
@@ -33,15 +43,21 @@ export async function middleware(request: NextRequest) {
     pathname === "/auth/callback" ||
     pathname.startsWith("/api/v1/health") ||
     pathname.startsWith("/api/v1/auth") ||
+    pathname.startsWith("/api/v1/admin") ||
     pathname.startsWith("/api/v1/content");
 
   // 3. Evaluator Demo Bypass via cookie
   const isDemoStudent = request.cookies.get("nsct_demo_mode")?.value === "true";
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321";
+  const publicUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321";
+  const supabaseUrl = process.env.SUPABASE_INTERNAL_URL || publicUrl;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key";
+  const cookieName = process.env.SUPABASE_INTERNAL_URL
+    ? `sb-${new URL(publicUrl).hostname.split(".")[0]}-auth-token`
+    : undefined;
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    ...(cookieName ? { cookieOptions: { name: cookieName } } : {}),
     cookies: {
       get(name: string) {
         return request.cookies.get(name)?.value;
@@ -67,7 +83,7 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Refresh auth session
+  // Refresh auth session (cookie first, then Bearer JWT for API requests)
   let user = null;
   try {
     const { data } = await supabase.auth.getUser();
@@ -76,27 +92,44 @@ export async function middleware(request: NextRequest) {
     user = null;
   }
 
+  if (!user && pathname.startsWith("/api/")) {
+    const authHeader = request.headers.get("authorization");
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.substring(7).trim();
+      if (token) {
+        try {
+          const { data } = await supabase.auth.getUser(token);
+          user = data.user;
+        } catch {
+          user = null;
+        }
+      }
+    }
+  }
+
   // Allow public routes immediately
   if (isPublicRoute) {
-    return response;
+    return applySecurityHeaders(response);
   }
 
   // Allow Evaluator Demo student access to all protected test/practice/dashboard routes
   if (isDemoStudent) {
-    return response;
+    return applySecurityHeaders(response);
   }
 
   // Unauthenticated user attempting to access protected routes
   if (!user) {
     if (pathname.startsWith("/api/")) {
-      return NextResponse.json(
-        { error: "Unauthorized. Please authenticate or activate evaluator demo mode." },
-        { status: 401 }
+      return applySecurityHeaders(
+        NextResponse.json(
+          { error: "Unauthorized. Please authenticate or activate evaluator demo mode." },
+          { status: 401 }
+        )
       );
     }
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(loginUrl);
+    return applySecurityHeaders(NextResponse.redirect(loginUrl));
   }
 
   // Authenticated user guard: when visiting /dashboard or /arena, ensure profile exists
@@ -109,7 +142,7 @@ export async function middleware(request: NextRequest) {
         .maybeSingle();
 
       if (!profile) {
-        return NextResponse.redirect(new URL("/onboarding", request.url));
+        return applySecurityHeaders(NextResponse.redirect(new URL("/onboarding", request.url)));
       }
     } catch (err) {
       // In case database check fails, allow navigation gracefully
@@ -117,7 +150,7 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  return response;
+  return applySecurityHeaders(response);
 }
 
 export const config = {
